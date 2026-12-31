@@ -1,6 +1,7 @@
 package cat.company.wandervault.data.notification
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -81,6 +82,7 @@ class TripNotificationWorker(
         return Result.success()
     }
 
+    @SuppressLint("MissingPermission") // Checked by canPostNotifications(), which lint cannot see into.
     private fun sendNotification(trip: Trip, contentText: String) {
         if (!canPostNotifications()) {
             return

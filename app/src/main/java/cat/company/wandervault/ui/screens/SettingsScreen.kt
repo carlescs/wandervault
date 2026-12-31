@@ -415,7 +415,7 @@ private fun AiLanguageRow(
     onLanguageChange: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val deviceLocale = LocalConfiguration.current.locales.get(0) ?: Locale.getDefault()
+    val deviceLocale = LocalConfiguration.current.locales[0]
     val deviceDefaultLanguage = deviceLocale.getDisplayLanguage(deviceLocale)
         .replaceFirstChar { it.titlecase(deviceLocale) }
     val deviceDefaultLabel = stringResource(
