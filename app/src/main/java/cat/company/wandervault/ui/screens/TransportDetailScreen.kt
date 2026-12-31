@@ -564,17 +564,17 @@ private fun TransportLegsTabContent(
                     // Infer the default timezone for each date picker from the surrounding items so
                     // the user does not have to manually pick a zone when setting a fresh date.
                     // For departure: prefer the previous leg's arrival zone, then fall back to the
-                    // origin destination's departure zone, then the device default.
+                    // origin destination's departure zone, then the trip's default.
                     val defaultDepartureZoneId = (
                         if (index == 0) null else uiState.legs[index - 1].arrivalDateTime?.zone
                     ) ?: uiState.destinationDepartureDateTime?.zone
-                        ?: ZoneId.systemDefault()
+                        ?: uiState.defaultZoneId
                     // For arrival: prefer the next leg's departure zone, then fall back to the
-                    // next destination's arrival zone, then the device default.
+                    // next destination's arrival zone, then the trip's default.
                     val defaultArrivalZoneId = (
                         if (isLastLeg) null else uiState.legs[index + 1].departureDateTime?.zone
                     ) ?: uiState.nextDestinationArrivalDateTime?.zone
-                        ?: ZoneId.systemDefault()
+                        ?: uiState.defaultZoneId
                     // Leg card: type selector + booking details + move controls.
                     // Intermediate legs are deleted via their corresponding IntermediateLegStop
                     // delete button below.

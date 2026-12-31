@@ -3,6 +3,7 @@ package cat.company.wandervault.ui.screens
 import cat.company.wandervault.domain.model.Activity
 import cat.company.wandervault.domain.model.Destination
 import cat.company.wandervault.domain.model.Transport
+import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
@@ -119,6 +120,8 @@ sealed class LocationDetailUiState {
         val activities: List<Activity> = emptyList(),
         /** The activity currently being created or edited, or `null` if the form is closed. */
         val activityDraft: ActivityEditState? = null,
+        /** Timezone for newly picked date-times when the destination itself has none. */
+        val defaultZoneId: ZoneId = ZoneId.systemDefault(),
     ) : LocationDetailUiState()
 
     /** An error occurred (e.g. destination not found). */

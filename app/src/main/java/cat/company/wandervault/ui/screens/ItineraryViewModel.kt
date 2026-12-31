@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import cat.company.wandervault.domain.model.Destination
 import cat.company.wandervault.domain.usecase.DeleteDestinationUseCase
 import cat.company.wandervault.domain.usecase.DeleteTransportUseCase
+import cat.company.wandervault.domain.usecase.GetDefaultZoneIdUseCase
 import cat.company.wandervault.domain.usecase.GetDestinationsForTripUseCase
 import cat.company.wandervault.domain.usecase.SaveDestinationUseCase
 import cat.company.wandervault.domain.usecase.UpdateDestinationUseCase
@@ -30,6 +31,7 @@ import java.time.ZonedDateTime
  * @param updateDestination Use-case that updates an existing destination.
  * @param deleteDestination Use-case that removes a destination.
  * @param deleteTransport Use-case that removes a transport (and all its legs via CASCADE).
+ * @param getDefaultZoneId Use-case that resolves the timezone for newly picked date-times.
  */
 class ItineraryViewModel(
     private val tripId: Int,
@@ -38,6 +40,7 @@ class ItineraryViewModel(
     private val updateDestination: UpdateDestinationUseCase,
     private val deleteDestination: DeleteDestinationUseCase,
     private val deleteTransport: DeleteTransportUseCase,
+    private val getDefaultZoneId: GetDefaultZoneIdUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ItineraryUiState())
@@ -47,6 +50,11 @@ class ItineraryViewModel(
         viewModelScope.launch {
             getDestinationsForTrip(tripId).collect { destinations ->
                 _uiState.update { it.copy(destinations = destinations, isLoading = false) }
+            }
+        }
+        viewModelScope.launch {
+            getDefaultZoneId(tripId).collect { zoneId ->
+                _uiState.update { it.copy(defaultZoneId = zoneId) }
             }
         }
     }
@@ -145,61 +153,53 @@ class ItineraryViewModel(
         }
     }
 
-    fun onMoveDestinationUp(destination: Destination) {
-        viewModelScope.launch {
-            val destinations = _uiState.value.destinations
-            val index = destinations.indexOfFirst { it.id == destination.id }
-            if (index <= 0) return@launch
-            val swapWith = destinations[index - 1]
-            // After the swap: destination is at index-1, swapWith is at index.
-            val isDestinationNowFirst = index - 1 == 0
-            val isSwapWithNowLast = index == destinations.lastIndex
-            awaitAll(
-                async {
-                    updateDestination(
-                        destination.copy(
-                            position = swapWith.position,
-                            arrivalDateTime = if (isDestinationNowFirst) null else destination.arrivalDateTime,
-                        ),
-                    )
-                },
-                async {
-                    updateDestination(
-                        swapWith.copy(
-                            position = destination.position,
-                            departureDateTime = if (isSwapWithNowLast) null else swapWith.departureDateTime,
-                        ),
-                    )
-                    if (isSwapWithNowLast) swapWith.transport?.let { deleteTransport(it) }
-                },
-            )
+    fun onMoveDestinationUp(destination: Destination) = requestMove(destination, indexOffset = -1)
+
+    fun onMoveDestinationDown(destination: Destination) = requestMove(destination, indexOffset = 1)
+
+    fun onDismissMoveDialog() {
+        _uiState.update { it.copy(pendingMove = null) }
+    }
+
+    fun onConfirmMove() {
+        val move = _uiState.value.pendingMove ?: return
+        _uiState.update { it.copy(pendingMove = null) }
+        applyMove(move)
+    }
+
+    /**
+     * Swaps [destination] with its neighbour at [indexOffset], first asking for confirmation when
+     * the new order would remove dates or transport.
+     */
+    private fun requestMove(destination: Destination, indexOffset: Int) {
+        val destinations = _uiState.value.destinations
+        val index = destinations.indexOfFirst { it.id == destination.id }
+        if (index == -1) return
+        val move = destinationSwap(destinations, minOf(index, index + indexOffset)) ?: return
+        if (move.losesData) {
+            _uiState.update { it.copy(pendingMove = move) }
+        } else {
+            applyMove(move)
         }
     }
 
-    fun onMoveDestinationDown(destination: Destination) {
+    private fun applyMove(move: DestinationSwap) {
         viewModelScope.launch {
-            val destinations = _uiState.value.destinations
-            val index = destinations.indexOfFirst { it.id == destination.id }
-            if (index >= destinations.lastIndex) return@launch
-            val swapWith = destinations[index + 1]
-            // After the swap: destination is at index+1, swapWith is at index.
-            val isDestinationNowLast = index + 1 == destinations.lastIndex
-            val isSwapWithNowFirst = index == 0
             awaitAll(
                 async {
                     updateDestination(
-                        destination.copy(
-                            position = swapWith.position,
-                            departureDateTime = if (isDestinationNowLast) null else destination.departureDateTime,
+                        move.movingDown.copy(
+                            position = move.movingUp.position,
+                            departureDateTime = if (move.becomesLast) null else move.movingDown.departureDateTime,
                         ),
                     )
-                    if (isDestinationNowLast) destination.transport?.let { deleteTransport(it) }
+                    if (move.becomesLast) move.movingDown.transport?.let { deleteTransport(it) }
                 },
                 async {
                     updateDestination(
-                        swapWith.copy(
-                            position = destination.position,
-                            arrivalDateTime = if (isSwapWithNowFirst) null else swapWith.arrivalDateTime,
+                        move.movingUp.copy(
+                            position = move.movingDown.position,
+                            arrivalDateTime = if (move.becomesFirst) null else move.movingUp.arrivalDateTime,
                         ),
                     )
                 },

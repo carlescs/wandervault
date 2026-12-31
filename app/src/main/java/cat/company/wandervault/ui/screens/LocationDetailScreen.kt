@@ -599,6 +599,10 @@ private fun ActivitiesTabContent(
             item {
                 ActivityDraftForm(
                     draft = uiState.activityDraft,
+                    // Activities happen at the destination, so prefer the zone of its own dates.
+                    defaultZoneId = uiState.destination.arrivalDateTime?.zone
+                        ?: uiState.destination.departureDateTime?.zone
+                        ?: uiState.defaultZoneId,
                     onTitleChange = onActivityDraftTitleChange,
                     onDescriptionChange = onActivityDraftDescriptionChange,
                     onDateTimeChange = onActivityDraftDateTimeChange,
@@ -701,6 +705,7 @@ private fun ActivityCard(
 @Composable
 private fun ActivityDraftForm(
     draft: ActivityEditState,
+    defaultZoneId: ZoneId,
     onTitleChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onDateTimeChange: (ZonedDateTime?) -> Unit,
@@ -735,7 +740,7 @@ private fun ActivityDraftForm(
                                 .atZone(ZoneOffset.UTC)
                                 .toLocalDate()
                             val existingTime = draft.dateTime?.toLocalTime() ?: LocalTime.MIDNIGHT
-                            val zone = draft.dateTime?.zone ?: ZoneId.systemDefault()
+                            val zone = draft.dateTime?.zone ?: defaultZoneId
                             onDateTimeChange(ZonedDateTime.of(pickedDate, existingTime, zone))
                         }
                         showDatePicker = false

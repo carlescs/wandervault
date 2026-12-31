@@ -59,6 +59,8 @@ private val ALL_TIMEZONES: List<String> = ZoneId.getAvailableZoneIds().sorted()
  * @param selectedZoneId The currently selected zone ID, highlighted with a check mark, or `null`
  *   when no explicit zone is selected.
  * @param isDeviceDefaultSelected Whether the "device default" option should be highlighted.
+ * @param appDefaultLabel When set, the first option is labelled with this text and stands for the
+ *   app-wide default from Settings instead of the device default.
  */
 @Composable
 internal fun TimezonePickerDialog(
@@ -66,20 +68,23 @@ internal fun TimezonePickerDialog(
     onDismiss: () -> Unit,
     selectedZoneId: String? = null,
     isDeviceDefaultSelected: Boolean = false,
+    appDefaultLabel: String? = null,
 ) {
     val deviceDefault = remember { ZoneId.systemDefault().id }
     val now = remember { Instant.now() }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    val filteredTimezones = remember(searchQuery, deviceDefault) {
+    val filteredTimezones = remember(searchQuery, deviceDefault, appDefaultLabel) {
         val base = if (searchQuery.isBlank()) {
             ALL_TIMEZONES
         } else {
             ALL_TIMEZONES.filter { it.matchesTimezoneQuery(searchQuery) }
         }
         // Exclude the device-default entry from the regular list; it has its own row at the top.
-        base.filter { it != deviceDefault }
+        // The app default is a different choice, so then the device's zone stays selectable.
+        if (appDefaultLabel == null) base.filter { it != deviceDefault } else base
     }
-    val showDeviceDefault = searchQuery.isBlank() || deviceDefault.matchesTimezoneQuery(searchQuery)
+    val showDefaultOption = searchQuery.isBlank() ||
+        (appDefaultLabel ?: deviceDefault).matchesTimezoneQuery(searchQuery)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -120,12 +125,17 @@ internal fun TimezonePickerDialog(
                     modifier = Modifier.heightIn(max = 360.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    if (showDeviceDefault) {
+                    if (showDefaultOption) {
                         item(key = "__device_default__") {
                             TimezoneRow(
-                                headline = stringResource(R.string.timezone_device_default_short),
-                                supporting = "${deviceDefault.timezoneCity()} · ${deviceDefault.utcOffsetLabel(now)}",
-                                selected = isDeviceDefaultSelected || selectedZoneId == deviceDefault,
+                                headline = appDefaultLabel ?: stringResource(R.string.timezone_device_default_short),
+                                supporting = if (appDefaultLabel != null) {
+                                    stringResource(R.string.trip_timezone_app_default_hint)
+                                } else {
+                                    "${deviceDefault.timezoneCity()} · ${deviceDefault.utcOffsetLabel(now)}"
+                                },
+                                selected = isDeviceDefaultSelected ||
+                                    (appDefaultLabel == null && selectedZoneId == deviceDefault),
                                 leadingIcon = Icons.Outlined.MyLocation,
                                 onClick = { onTimezoneSelected(null) },
                             )

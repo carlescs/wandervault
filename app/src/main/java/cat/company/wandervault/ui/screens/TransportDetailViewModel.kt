@@ -7,6 +7,7 @@ import cat.company.wandervault.domain.model.TransportLeg
 import cat.company.wandervault.domain.model.TransportType
 import cat.company.wandervault.domain.usecase.DeleteTransportUseCase
 import cat.company.wandervault.domain.usecase.DeleteTransportLegUseCase
+import cat.company.wandervault.domain.usecase.GetDefaultZoneIdUseCase
 import cat.company.wandervault.domain.usecase.GetDestinationByIdUseCase
 import cat.company.wandervault.domain.usecase.GetDocumentByIdUseCase
 import cat.company.wandervault.domain.usecase.GetNextDestinationUseCase
@@ -53,6 +54,7 @@ import java.time.ZonedDateTime
  *   by its ID; used to look up the name of the source document linked to a transport leg.
  * @param scanTravelDocument Use-case that extracts booking details from a photo of a boarding
  *   pass or ticket using on-device ML Kit Text Recognition.
+ * @param getDefaultZoneId Use-case that resolves the timezone for newly picked date-times.
  */
 class TransportDetailViewModel(
     private val getDestinationById: GetDestinationByIdUseCase,
@@ -65,6 +67,7 @@ class TransportDetailViewModel(
     private val updateDestination: UpdateDestinationUseCase,
     private val getDocumentById: GetDocumentByIdUseCase,
     private val scanTravelDocument: ScanTravelDocumentUseCase,
+    private val getDefaultZoneId: GetDefaultZoneIdUseCase,
 ) : ViewModel() {
 
     private val _destinationId = MutableStateFlow<Int?>(null)
@@ -144,6 +147,7 @@ class TransportDetailViewModel(
                             legs = legs,
                             destinationDepartureDateTime = destination.departureDateTime,
                             nextDestinationArrivalDateTime = nextDestination?.arrivalDateTime,
+                            defaultZoneId = getDefaultZoneId(destination.tripId).first(),
                         )
                     }
                 }

@@ -145,6 +145,8 @@ internal fun ItineraryTabContent(
         onConfirmDeleteDestination = viewModel::onConfirmDeleteDestination,
         onMoveDestinationUp = viewModel::onMoveDestinationUp,
         onMoveDestinationDown = viewModel::onMoveDestinationDown,
+        onConfirmMove = viewModel::onConfirmMove,
+        onDismissMoveDialog = viewModel::onDismissMoveDialog,
         onAddDestinationAfter = { pos -> viewModel.onAddDestinationClick(pos) },
         onShowTimezoneRangeDialog = viewModel::onShowTimezoneRangeDialog,
         onDismissTimezoneRangeDialog = viewModel::onDismissTimezoneRangeDialog,
@@ -176,6 +178,8 @@ internal fun ItineraryContent(
     onMoveDestinationUp: (Destination) -> Unit,
     onMoveDestinationDown: (Destination) -> Unit,
     onAddDestinationAfter: (Int) -> Unit,
+    onConfirmMove: () -> Unit = {},
+    onDismissMoveDialog: () -> Unit = {},
     onShowTimezoneRangeDialog: () -> Unit = {},
     onDismissTimezoneRangeDialog: () -> Unit = {},
     onApplyTimezoneToRange: (Int, Int, String?) -> Unit = { _, _, _ -> },
@@ -218,6 +222,7 @@ internal fun ItineraryContent(
                         previousDestination = uiState.destinations.getOrNull(index - 1),
                         nextDestination = uiState.destinations.getOrNull(index + 1),
                         today = now,
+                        defaultZoneId = uiState.defaultZoneId,
                         onUpdateArrivalDateTime = { dt -> onUpdateArrivalDateTime(destination, dt) },
                         onUpdateDepartureDateTime = { dt -> onUpdateDepartureDateTime(destination, dt) },
                         onDeleteDestination = { onDeleteDestination(destination) },
@@ -273,6 +278,14 @@ internal fun ItineraryContent(
         )
     }
 
+    uiState.pendingMove?.let { move ->
+        MoveDestinationConfirmationDialog(
+            move = move,
+            onConfirm = onConfirmMove,
+            onDismiss = onDismissMoveDialog,
+        )
+    }
+
     if (uiState.showTimezoneRangeDialog) {
         TimezoneRangeDialog(
             destinations = uiState.destinations,
@@ -293,6 +306,7 @@ private fun DestinationTimelineItem(
     previousDestination: Destination?,
     nextDestination: Destination?,
     today: Instant,
+    defaultZoneId: ZoneId,
     onUpdateArrivalDateTime: (ZonedDateTime?) -> Unit,
     onUpdateDepartureDateTime: (ZonedDateTime?) -> Unit,
     onDeleteDestination: () -> Unit,
@@ -485,6 +499,7 @@ private fun DestinationTimelineItem(
                             onDateTimeChange = onUpdateArrivalDateTime,
                             minDateMillis = prevDepartureMillis,
                             maxDateMillis = ownDepartureMillis,
+                            defaultZoneId = defaultZoneId,
                         )
                     }
                     // Show departure only for non-last destinations (hidden when there is only one place)
@@ -496,6 +511,7 @@ private fun DestinationTimelineItem(
                             onDateTimeChange = onUpdateDepartureDateTime,
                             minDateMillis = listOfNotNull(ownArrivalMillis, prevDepartureMillis).maxOrNull(),
                             maxDateMillis = nextArrivalMillis,
+                            defaultZoneId = defaultZoneId,
                         )
                     }
 
@@ -919,6 +935,41 @@ private fun DeleteDestinationConfirmationDialog(
         title = stringResource(R.string.itinerary_delete_destination_dialog_title),
         message = stringResource(R.string.itinerary_delete_destination_dialog_message, destinationName),
         confirmLabel = stringResource(R.string.itinerary_delete_destination_dialog_confirm),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        icon = Icons.Outlined.WrongLocation,
+    )
+}
+
+/** Warns that reordering destinations would remove dates or transport, listing what is lost. */
+@Composable
+private fun MoveDestinationConfirmationDialog(
+    move: DestinationSwap,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val message = listOfNotNull(
+        stringResource(R.string.itinerary_move_dialog_message),
+        if (move.losesArrival) {
+            stringResource(R.string.itinerary_move_dialog_arrival, move.movingUp.name)
+        } else {
+            null
+        },
+        if (move.losesDeparture) {
+            stringResource(R.string.itinerary_move_dialog_departure, move.movingDown.name)
+        } else {
+            null
+        },
+        if (move.losesTransport) {
+            stringResource(R.string.itinerary_move_dialog_transport, move.movingDown.name)
+        } else {
+            null
+        },
+    ).joinToString("\n")
+    DestructiveConfirmationDialog(
+        title = stringResource(R.string.itinerary_move_dialog_title),
+        message = message,
+        confirmLabel = stringResource(R.string.itinerary_move_dialog_confirm),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
         icon = Icons.Outlined.WrongLocation,

@@ -9,16 +9,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * Backs up and restores all app data (Room database + internal images) as a zip file.
+ * Backs up and restores all app data (Room database, internal images and trip documents) as a zip file.
  *
  * Backup: the WAL is checkpointed, then the main SQLite file, the WAL file (if non-empty
  * after the checkpoint, i.e. the checkpoint was partial due to active readers), and every
- * file inside `filesDir/images/` are written into a single zip archive at the
+ * file inside `filesDir/images/` and `filesDir/documents/` are written into a single zip archive at the
  * caller-supplied URI.  Including the WAL ensures that committed transactions that have
  * not yet been flushed to the main file are not silently dropped from the backup.
  *
@@ -48,29 +46,19 @@ class BackupRepositoryImpl(
             }
 
             val databaseWalFile = File("${databaseFile.path}-wal")
-            val imagesDir = File(context.filesDir, "images")
             val uri = Uri.parse(outputUri)
 
             context.contentResolver.openOutputStream(uri)?.use { outputStream ->
                 ZipOutputStream(outputStream).use { zip ->
-                    zip.putNextEntry(ZipEntry(WanderVaultDatabase.DATABASE_NAME))
-                    databaseFile.inputStream().use { it.copyTo(zip) }
-                    zip.closeEntry()
+                    zip.putFile(WanderVaultDatabase.DATABASE_NAME, databaseFile)
 
                     // Include the WAL file when it is non-empty (partial checkpoint).
                     if (databaseWalFile.exists() && databaseWalFile.length() > 0) {
-                        zip.putNextEntry(ZipEntry("${WanderVaultDatabase.DATABASE_NAME}-wal"))
-                        databaseWalFile.inputStream().use { it.copyTo(zip) }
-                        zip.closeEntry()
+                        zip.putFile(WAL_ENTRY, databaseWalFile)
                     }
 
-                    if (imagesDir.exists()) {
-                        imagesDir.walkTopDown().filter { it.isFile }.forEach { file ->
-                            zip.putNextEntry(ZipEntry("images/${file.name}"))
-                            file.inputStream().use { it.copyTo(zip) }
-                            zip.closeEntry()
-                        }
-                    }
+                    zip.putDirectory(BACKUP_IMAGES_DIR, File(context.filesDir, BACKUP_IMAGES_DIR))
+                    zip.putDirectory(BACKUP_DOCUMENTS_DIR, File(context.filesDir, BACKUP_DOCUMENTS_DIR))
                 }
             } ?: return@withContext Result.failure(IOException("Cannot open output stream for $outputUri"))
 
@@ -88,46 +76,19 @@ class BackupRepositoryImpl(
             stageDir.mkdirs()
 
             val uri = Uri.parse(inputUri)
-            var dbStagedFile: File? = null
 
             // Phase 1: extract the entire archive to the staging directory.
             // The database is NOT closed yet so the app remains usable if validation fails.
             context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                ZipInputStream(inputStream).use { zip ->
-                    var entry = zip.nextEntry
-                    while (entry != null) {
-                        val name = entry.name
-                        // Guard against zip-slip: reject any path containing traversal.
-                        if (!name.contains("..") && !name.startsWith("/")) {
-                            when {
-                                name == WanderVaultDatabase.DATABASE_NAME -> {
-                                    val dest = File(stageDir, WanderVaultDatabase.DATABASE_NAME)
-                                    dest.outputStream().use { zip.copyTo(it) }
-                                    dbStagedFile = dest
-                                }
-                                name == "${WanderVaultDatabase.DATABASE_NAME}-wal" -> {
-                                    val dest = File(stageDir, "${WanderVaultDatabase.DATABASE_NAME}-wal")
-                                    dest.outputStream().use { zip.copyTo(it) }
-                                }
-                                name.startsWith("images/") -> {
-                                    val fileName = name.removePrefix("images/")
-                                    if (fileName.isNotEmpty() && !fileName.contains('/')) {
-                                        val imagesStage = File(stageDir, "images")
-                                        imagesStage.mkdirs()
-                                        File(imagesStage, fileName).outputStream()
-                                            .use { zip.copyTo(it) }
-                                    }
-                                }
-                            }
-                        }
-                        zip.closeEntry()
-                        entry = zip.nextEntry
-                    }
-                }
+                extractBackupArchive(
+                    input = inputStream,
+                    stageDir = stageDir,
+                    rootFiles = setOf(WanderVaultDatabase.DATABASE_NAME, WAL_ENTRY),
+                )
             } ?: return@withContext Result.failure(IOException("Cannot open input stream for $inputUri"))
 
             // Phase 2: validate that the archive contained the database file.
-            val validatedDbFile = dbStagedFile?.takeIf { it.exists() }
+            val validatedDbFile = File(stageDir, WanderVaultDatabase.DATABASE_NAME).takeIf { it.exists() }
                 ?: return@withContext Result.failure(
                     IOException("Backup archive does not contain a valid database file."),
                 )
@@ -136,7 +97,7 @@ class BackupRepositoryImpl(
             val databaseFile = context.getDatabasePath(WanderVaultDatabase.DATABASE_NAME)
             val databaseWalFile = File("${databaseFile.path}-wal")
             val databaseShmFile = File("${databaseFile.path}-shm")
-            val imagesDir = File(context.filesDir, "images")
+            val imagesDir = File(context.filesDir, BACKUP_IMAGES_DIR)
 
             database.close()
 
@@ -146,7 +107,7 @@ class BackupRepositoryImpl(
             databaseWalFile.delete()
             databaseShmFile.delete()
             validatedDbFile.copyTo(databaseFile, overwrite = true)
-            val walStageFile = File(stageDir, "${WanderVaultDatabase.DATABASE_NAME}-wal")
+            val walStageFile = File(stageDir, WAL_ENTRY)
             if (walStageFile.exists()) {
                 walStageFile.copyTo(databaseWalFile, overwrite = true)
             }
@@ -154,9 +115,19 @@ class BackupRepositoryImpl(
             // Replace images: clear existing files first to remove any orphaned images,
             // then copy in only the files that are part of the backup snapshot.
             imagesDir.deleteRecursively()
-            val imagesStage = File(stageDir, "images")
+            val imagesStage = File(stageDir, BACKUP_IMAGES_DIR)
             if (imagesStage.exists()) {
                 imagesStage.copyRecursively(imagesDir, overwrite = true)
+            }
+
+            // Replace documents the same way. Backups made before documents were included have
+            // no such folder; keep the files on this device then, as the restored database may
+            // still refer to them.
+            val documentsStage = File(stageDir, BACKUP_DOCUMENTS_DIR)
+            if (documentsStage.exists()) {
+                val documentsDir = File(context.filesDir, BACKUP_DOCUMENTS_DIR)
+                documentsDir.deleteRecursively()
+                documentsStage.copyRecursively(documentsDir, overwrite = true)
             }
 
             Result.success(Unit)
@@ -165,5 +136,10 @@ class BackupRepositoryImpl(
         } finally {
             stageDir.deleteRecursively()
         }
+    }
+
+    private companion object {
+        /** Archive entry holding the SQLite write-ahead log. */
+        const val WAL_ENTRY = "${WanderVaultDatabase.DATABASE_NAME}-wal"
     }
 }

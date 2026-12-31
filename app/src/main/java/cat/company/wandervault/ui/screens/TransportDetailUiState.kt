@@ -1,5 +1,6 @@
 package cat.company.wandervault.ui.screens
 
+import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
@@ -58,6 +59,7 @@ sealed class TransportDetailUiState {
      *   Used to initialise and bound the first leg's departure picker.
      * @param nextDestinationArrivalDateTime The arrival date/time of the next destination.
      *   Used to initialise and bound the last leg's arrival picker.
+     * @param defaultZoneId Timezone for newly picked date-times when no neighbouring one is set.
      */
     data class Success(
         val destinationName: String,
@@ -66,6 +68,7 @@ sealed class TransportDetailUiState {
         val legs: List<TransportLegEditState>,
         val destinationDepartureDateTime: ZonedDateTime? = null,
         val nextDestinationArrivalDateTime: ZonedDateTime? = null,
+        val defaultZoneId: ZoneId = ZoneId.systemDefault(),
     ) : TransportDetailUiState()
 
     /** An error occurred (e.g. destination not found). */

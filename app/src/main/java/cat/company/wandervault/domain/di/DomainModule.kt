@@ -31,6 +31,7 @@ import cat.company.wandervault.domain.usecase.RenameTripChatSessionUseCase
 import cat.company.wandervault.domain.usecase.SuggestChatSessionNameUseCase
 import cat.company.wandervault.domain.usecase.GetActivitiesForTripUseCase
 import cat.company.wandervault.domain.usecase.GetArrivalTransportForDestinationUseCase
+import cat.company.wandervault.domain.usecase.GetDefaultZoneIdUseCase
 import cat.company.wandervault.domain.usecase.GetDestinationByIdUseCase
 import cat.company.wandervault.domain.usecase.GetDestinationsForTripUseCase
 import cat.company.wandervault.domain.usecase.GetDocumentsInFolderUseCase
@@ -84,6 +85,7 @@ val domainModule = module {
     factory { SaveTripDescriptionUseCase(get()) }
     factory { GenerateWhatsNextUseCase(get()) }
     factory { SaveTripWhatsNextUseCase(get()) }
+    factory { GetDefaultZoneIdUseCase(get(), get()) }
     factory { GetDestinationByIdUseCase(get()) }
     factory { GetNextDestinationUseCase(get()) }
     factory { GetArrivalTransportForDestinationUseCase(get()) }
