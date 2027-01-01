@@ -9,6 +9,7 @@ import cat.company.wandervault.domain.usecase.DeleteHotelUseCase
 import cat.company.wandervault.domain.usecase.DetectLanguageUseCase
 import cat.company.wandervault.domain.usecase.GetActivitiesForDestinationUseCase
 import cat.company.wandervault.domain.usecase.GetArrivalTransportForDestinationUseCase
+import cat.company.wandervault.domain.usecase.GetDefaultZoneIdUseCase
 import cat.company.wandervault.domain.usecase.GetDestinationByIdUseCase
 import cat.company.wandervault.domain.usecase.GetDestinationsForTripUseCase
 import cat.company.wandervault.domain.usecase.GetDocumentByIdUseCase
@@ -62,6 +63,7 @@ import java.time.ZonedDateTime
  * @param getTranslationTargetLanguage Use-case that resolves the language notes are translated into.
  * @param scanTravelDocument Use-case that extracts hotel details from a photo of a reservation
  *   using on-device ML Kit Text Recognition.
+ * @param getDefaultZoneId Use-case that resolves the timezone for newly picked date-times.
  */
 class LocationDetailViewModel(
     private val getDestinationById: GetDestinationByIdUseCase,
@@ -79,6 +81,7 @@ class LocationDetailViewModel(
     private val translateText: TranslateTextUseCase,
     private val getTranslationTargetLanguage: GetTranslationTargetLanguageUseCase,
     private val scanTravelDocument: ScanTravelDocumentUseCase,
+    private val getDefaultZoneId: GetDefaultZoneIdUseCase,
 ) : ViewModel() {
 
     private val _destinationId = MutableStateFlow<Int?>(null)
@@ -136,7 +139,8 @@ class LocationDetailViewModel(
                                 getDestinationsForTrip(destination.tripId),
                                 _activityDraft,
                                 _notesLanguage,
-                            ) { tripDestinations, activityDraft, notesLanguage ->
+                                getDefaultZoneId(destination.tripId),
+                            ) { tripDestinations, activityDraft, notesLanguage, defaultZoneId ->
                                 val firstPosition = tripDestinations.firstOrNull()?.position
                                 val lastPosition = tripDestinations.lastOrNull()?.position
                                 val isFirst = destination.position == firstPosition
@@ -168,6 +172,7 @@ class LocationDetailViewModel(
                                     notesLanguage = notesLanguage,
                                     activities = activities,
                                     activityDraft = activityDraft,
+                                    defaultZoneId = defaultZoneId,
                                 )
                             }
                         }

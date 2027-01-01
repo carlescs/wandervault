@@ -68,7 +68,7 @@
     <!-- Data Administration screen -->
     <string name="data_admin_title">Data Administration</string>
     <string name="data_admin_navigate_up">Navigate up</string>
-    <string name="data_admin_description">Back up all your trips, destinations and images to a zip file, or restore from a previous backup.</string>
+    <string name="data_admin_description">Back up all your trips, destinations, documents and images to a zip file, or restore from a previous backup.</string>
     <string name="data_admin_backup_title">Backup</string>
     <string name="data_admin_backup_description">Export all data to a zip file</string>
     <string name="data_admin_backup_button">Create Backup</string>
@@ -77,6 +77,9 @@
     <string name="data_admin_restore_title">Restore</string>
     <string name="data_admin_restore_description">Import data from a zip backup file</string>
     <string name="data_admin_restore_button">Restore Backup</string>
+    <string name="data_admin_restore_dialog_title">Replace all data?</string>
+    <string name="data_admin_restore_dialog_message">Everything currently in the app will be replaced with the contents of this backup. This can\'t be undone.</string>
+    <string name="data_admin_restore_dialog_confirm">Replace</string>
     <string name="data_admin_restore_success">Restore complete. Restart the app to apply changes.</string>
     <string name="data_admin_restore_error">Restore failed. Please check the backup file and try again.</string>
     <string name="data_admin_restart">Restart App</string>
@@ -96,6 +99,8 @@
 
     <!-- Trip timezone picker (used in Add/Edit Trip dialogs) -->
     <string name="trip_timezone_label">Default timezone</string>
+    <string name="trip_timezone_app_default">App default</string>
+    <string name="trip_timezone_app_default_hint">Uses the timezone chosen in Settings</string>
     <string name="trip_timezone_device_default">Device default (%s)</string>
 
     <!-- Edit Trip dialog -->
@@ -177,6 +182,12 @@
     <string name="itinerary_delete_destination_dialog_title">Remove stop?</string>
     <string name="itinerary_delete_destination_dialog_message">"%s" will be permanently removed from the itinerary.</string>
     <string name="itinerary_delete_destination_dialog_confirm">Remove</string>
+    <string name="itinerary_move_dialog_title">Move stop and remove details?</string>
+    <string name="itinerary_move_dialog_message">The first stop has no arrival, and the last stop has no departure or onward transport. This move will permanently remove:</string>
+    <string name="itinerary_move_dialog_arrival">• The arrival date at %s</string>
+    <string name="itinerary_move_dialog_departure">• The departure date from %s</string>
+    <string name="itinerary_move_dialog_transport">• The transport from %s, with its booking details</string>
+    <string name="itinerary_move_dialog_confirm">Move and remove</string>
     <string name="itinerary_move_up">Move destination up</string>
     <string name="itinerary_move_down">Move destination down</string>
     <string name="itinerary_add_destination_here">Add destination here</string>

@@ -187,4 +187,9 @@ private class FakeTripDescriptionRepository : TripDescriptionRepository {
         lastHotelsByDestination = hotelsByDestination
         return "Trip answer"
     }
+
+    override suspend fun suggestChatSessionName(
+        messages: List<String>,
+        onDownloadProgress: ((bytesDownloaded: Long) -> Unit)?,
+    ): String? = null
 }

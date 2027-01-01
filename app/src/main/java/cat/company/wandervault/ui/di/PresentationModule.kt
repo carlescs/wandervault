@@ -73,6 +73,7 @@ val presentationModule = module {
             updateDestination = get(),
             deleteDestination = get(),
             deleteTransport = get(),
+            getDefaultZoneId = get(),
         )
     }
     viewModel {
@@ -92,6 +93,7 @@ val presentationModule = module {
             translateText = get(),
             getTranslationTargetLanguage = get(),
             scanTravelDocument = get(),
+            getDefaultZoneId = get(),
         )
     }
     viewModel {
@@ -106,6 +108,7 @@ val presentationModule = module {
             updateDestination = get(),
             getDocumentById = get(),
             scanTravelDocument = get(),
+            getDefaultZoneId = get(),
         )
     }
     viewModel { DataAdminViewModel(androidApplication(), get(), get()) }

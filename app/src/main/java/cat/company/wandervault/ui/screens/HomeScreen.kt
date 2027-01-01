@@ -88,7 +88,6 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * Home screen – displays the user's list of trips.
@@ -365,7 +364,8 @@ private fun TripFormDialog(
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri: Uri? ->
-        onImageUriChange(uri?.toString())
+        // A null result means the picker was cancelled; keep the current image in that case.
+        if (uri != null) onImageUriChange(uri.toString())
     }
 
     AlertDialog(
@@ -521,8 +521,8 @@ private fun DeleteTripConfirmationDialog(
 /**
  * An outlined text field that opens a timezone picker dialog when tapped.
  *
- * The device's current default timezone is shown as the placeholder when [selectedTimezone]
- * is `null`.  Selecting a timezone calls [onTimezoneChange] with the IANA zone ID string.
+ * "App default" (the timezone chosen in Settings, or the device's) is shown when
+ * [selectedTimezone] is `null`.  Selecting a timezone calls [onTimezoneChange] with the IANA zone ID string.
  */
 @Composable
 private fun TimezoneDropdown(
@@ -530,14 +530,15 @@ private fun TimezoneDropdown(
     onTimezoneChange: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val deviceDefault = remember { ZoneId.systemDefault().id }
+    val appDefaultLabel = stringResource(R.string.trip_timezone_app_default)
     var showPicker by rememberSaveable { mutableStateOf(false) }
-    val displayValue = selectedTimezone ?: stringResource(R.string.trip_timezone_device_default, deviceDefault)
+    val displayValue = selectedTimezone ?: appDefaultLabel
 
     if (showPicker) {
         TimezonePickerDialog(
             selectedZoneId = selectedTimezone,
             isDeviceDefaultSelected = selectedTimezone == null,
+            appDefaultLabel = appDefaultLabel,
             onTimezoneSelected = { zoneId ->
                 onTimezoneChange(zoneId)
                 showPicker = false
