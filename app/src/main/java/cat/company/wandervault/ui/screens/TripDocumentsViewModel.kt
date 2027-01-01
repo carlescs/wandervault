@@ -153,8 +153,6 @@ class TripDocumentsViewModel(
                             documents = documents,
                             currentFolder = currentFolder,
                             folderStack = stack,
-                            // writeError is not preserved across data refreshes: a successful write
-                            // triggers a new DB emission which clears any prior error naturally.
                         )
                     }
                 }
@@ -179,7 +177,10 @@ class TripDocumentsViewModel(
             }.combine(_autoOrganizeState) { state, autoOrganize ->
                 state.copy(autoOrganizeState = autoOrganize)
             }.collect { state ->
-                _uiState.value = state
+                // An error stays until it is dismissed: when only part of a selection could be
+                // moved, the parts that were moved refresh the data right after it is reported.
+                val writeError = (_uiState.value as? TripDocumentsUiState.Success)?.writeError
+                _uiState.value = state.copy(writeError = writeError)
             }
         }
     }
@@ -252,6 +253,8 @@ class TripDocumentsViewModel(
                 } else {
                     SuggestNameUiState.Unavailable
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Filename suggestion failed", e)
                 _suggestNameState.value = SuggestNameUiState.Error(e.message)

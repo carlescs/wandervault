@@ -1,7 +1,7 @@
 package cat.company.wandervault.domain.usecase
 
 import cat.company.wandervault.domain.model.TranslatedText
-import cat.company.wandervault.domain.repository.AppPreferencesRepository
+import cat.company.wandervault.FakeAppPreferences
 import cat.company.wandervault.domain.repository.TranslationRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -39,17 +39,6 @@ class NotesTranslationUseCaseTest {
             translateCalls += Triple(text, sourceLanguage, targetLanguage)
             return "[$targetLanguage] $text"
         }
-    }
-
-    private class FakePreferences(private val aiLanguage: String?) : AppPreferencesRepository {
-        override fun getDefaultTimezone(): String? = null
-        override fun setDefaultTimezone(zoneId: String?) = Unit
-        override fun getAiLanguage(): String? = aiLanguage
-        override fun setAiLanguage(languageTag: String?) = Unit
-        override fun getAiEnabled(): Boolean = true
-        override fun setAiEnabled(enabled: Boolean) = Unit
-        override fun getNotificationsEnabled(): Boolean = true
-        override fun setNotificationsEnabled(enabled: Boolean) = Unit
     }
 
     // ── DetectLanguageUseCase ─────────────────────────────────────────────────
@@ -118,13 +107,13 @@ class NotesTranslationUseCaseTest {
 
     @Test
     fun `target language uses the AI language preference when set`() {
-        val useCase = GetTranslationTargetLanguageUseCase(FakePreferences("fr-CA")) { Locale.US }
+        val useCase = GetTranslationTargetLanguageUseCase(FakeAppPreferences(aiLanguage = "fr-CA")) { Locale.US }
         assertEquals("fr", useCase())
     }
 
     @Test
     fun `target language falls back to the device locale`() {
-        val useCase = GetTranslationTargetLanguageUseCase(FakePreferences(null)) { Locale.GERMANY }
+        val useCase = GetTranslationTargetLanguageUseCase(FakeAppPreferences(aiLanguage = null)) { Locale.GERMANY }
         assertEquals("de", useCase())
     }
 

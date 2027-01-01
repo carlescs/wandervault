@@ -34,6 +34,7 @@ class SettingsViewModel(
             aiLanguage = appPreferences.getAiLanguage(),
             aiEnabled = appPreferences.getAiEnabled(),
             notificationsEnabled = appPreferences.getNotificationsEnabled(),
+            appLockEnabled = appPreferences.appLockEnabled.value,
         ),
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
@@ -105,6 +106,12 @@ class SettingsViewModel(
         if (!granted && _uiState.value.notificationsEnabled) onNotificationsEnabledChange(false)
     }
 
+    /** Turns the app lock on or off. Only turn it on when the phone has a screen lock. */
+    fun onAppLockEnabledChange(enabled: Boolean) {
+        appPreferences.setAppLockEnabled(enabled)
+        _uiState.update { it.copy(appLockEnabled = enabled) }
+    }
+
     companion object {
         private const val TAG = "SettingsViewModel"
     }
@@ -125,6 +132,8 @@ data class SettingsUiState(
     val aiDeviceSupport: AiDeviceSupport = AiDeviceSupport.CHECKING,
     /** Whether the user has enabled trip approach notifications. */
     val notificationsEnabled: Boolean = true,
+    /** Whether opening the app requires the phone's screen lock. */
+    val appLockEnabled: Boolean = false,
 )
 
 /** Hardware-support state for Gemini Nano on the current device. */

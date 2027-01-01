@@ -381,6 +381,7 @@ class LocationDetailViewModel(
             description = activity.description,
             dateTime = activity.dateTime,
             confirmationNumber = activity.confirmationNumber,
+            sourceDocumentId = activity.sourceDocumentId,
         )
     }
 
@@ -423,6 +424,7 @@ class LocationDetailViewModel(
                     description = draft.description.trim(),
                     dateTime = draft.dateTime,
                     confirmationNumber = draft.confirmationNumber.trim(),
+                    sourceDocumentId = draft.sourceDocumentId,
                 ),
             )
             _activityDraft.value = null

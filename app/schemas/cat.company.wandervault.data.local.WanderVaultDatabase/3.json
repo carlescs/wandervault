@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "39f8a70836c8de5584625675163b06de",
+    "identityHash": "7d8e606cab2ac588adc3e09d78764d2f",
     "entities": [
       {
         "tableName": "trips",
@@ -35,8 +35,7 @@
           {
             "fieldPath": "imageUri",
             "columnName": "imageUri",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -77,14 +76,12 @@
           {
             "fieldPath": "arrivalDateTime",
             "columnName": "arrivalDateTime",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "departureDateTime",
             "columnName": "departureDateTime",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -109,7 +106,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '39f8a70836c8de5584625675163b06de')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7d8e606cab2ac588adc3e09d78764d2f')"
     ]
   }
 }

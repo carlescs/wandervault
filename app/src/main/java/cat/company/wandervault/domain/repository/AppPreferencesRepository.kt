@@ -1,5 +1,7 @@
 package cat.company.wandervault.domain.repository
 
+import kotlinx.coroutines.flow.StateFlow
+
 /**
  * Repository for app-wide user preferences that persist across sessions.
  */
@@ -47,4 +49,10 @@ interface AppPreferencesRepository {
      * Persists whether trip approach notifications are enabled.
      */
     fun setNotificationsEnabled(enabled: Boolean)
+
+    /** Whether opening the app requires the phone's screen lock, `false` by default. */
+    val appLockEnabled: StateFlow<Boolean>
+
+    /** Persists whether opening the app requires the phone's screen lock. */
+    fun setAppLockEnabled(enabled: Boolean)
 }

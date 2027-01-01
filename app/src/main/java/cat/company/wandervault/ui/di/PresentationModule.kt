@@ -1,5 +1,6 @@
 package cat.company.wandervault.ui.di
 
+import cat.company.wandervault.ui.screens.AppLockViewModel
 import cat.company.wandervault.ui.screens.DataAdminViewModel
 import cat.company.wandervault.ui.screens.DocumentChatViewModel
 import cat.company.wandervault.ui.screens.DocumentInfoViewModel
@@ -32,6 +33,7 @@ val presentationModule = module {
             unarchiveTrip = get(),
         )
     }
+    viewModel { AppLockViewModel(get()) }
     viewModel { SearchViewModel(get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
     viewModel { params ->
