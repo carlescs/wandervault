@@ -11,23 +11,26 @@ import cat.company.wandervault.domain.model.Hotel
 import cat.company.wandervault.domain.model.HotelInfo
 import cat.company.wandervault.domain.model.TransportLeg
 import cat.company.wandervault.domain.model.TransportType
+import cat.company.wandervault.domain.model.Trip
 import cat.company.wandervault.domain.model.TripDocument
 import cat.company.wandervault.domain.usecase.CopyDocumentToInternalStorageUseCase
 import cat.company.wandervault.domain.usecase.GetDestinationsForTripUseCase
 import cat.company.wandervault.domain.usecase.GetHotelForDestinationUseCase
+import cat.company.wandervault.domain.usecase.GetOrCreateTransportForDestinationUseCase
 import cat.company.wandervault.domain.usecase.GetRootDocumentsUseCase
 import cat.company.wandervault.domain.usecase.GetTripUseCase
 import cat.company.wandervault.domain.usecase.GetTripsUseCase
-import cat.company.wandervault.domain.usecase.GetOrCreateTransportForDestinationUseCase
-import cat.company.wandervault.domain.usecase.SaveTransportLegUseCase
 import cat.company.wandervault.domain.usecase.SaveActivityUseCase
 import cat.company.wandervault.domain.usecase.SaveDocumentUseCase
 import cat.company.wandervault.domain.usecase.SaveHotelUseCase
+import cat.company.wandervault.domain.usecase.SaveTransportLegUseCase
 import cat.company.wandervault.domain.usecase.SaveTripDescriptionUseCase
+import cat.company.wandervault.domain.usecase.SaveTripUseCase
 import cat.company.wandervault.domain.usecase.SummarizeDocumentUseCase
-import cat.company.wandervault.domain.usecase.UpdateDocumentUseCase
 import cat.company.wandervault.domain.usecase.UpdateDestinationUseCase
+import cat.company.wandervault.domain.usecase.UpdateDocumentUseCase
 import cat.company.wandervault.domain.usecase.UpdateTransportLegUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -72,6 +75,7 @@ class ShareViewModel(
     private val saveTransportLeg: SaveTransportLegUseCase,
     private val updateTransportLeg: UpdateTransportLegUseCase,
     private val updateDestination: UpdateDestinationUseCase,
+    private val saveTrip: SaveTripUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ShareUiState>(ShareUiState.Loading)
@@ -136,6 +140,29 @@ class ShareViewModel(
                         documentName = documentName,
                     )
                 }
+        }
+    }
+
+    /**
+     * Creates a trip called [title] and attaches the document to it, so the flow also works for
+     * someone who doesn't have a suitable trip yet.
+     */
+    fun onCreateTrip(title: String) {
+        val tripTitle = title.trim()
+        if (tripTitle.isEmpty() || _uiState.value !is ShareUiState.TripSelection) return
+        // Leaving TripSelection right away also stops a second tap from creating the trip twice.
+        _uiState.value = ShareUiState.Processing
+        viewModelScope.launch {
+            val tripId = try {
+                saveTrip(Trip(id = 0, title = tripTitle))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to create trip for shared document", e)
+                _uiState.value = ShareUiState.Error
+                return@launch
+            }
+            onTripSelected(tripId)
         }
     }
 

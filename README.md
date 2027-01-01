@@ -19,10 +19,10 @@ An Android travel planning app powered by ML Kit and Gemini Nano that helps you 
 - **AI Auto-Organize** – Gemini Nano suggests a folder structure for a trip's documents and moves them automatically.
 - **AI Trip Descriptions** – Gemini Nano generates short, engaging trip summaries based on your itinerary, with no internet connection required.
 - **AI What's Next** – Gemini Nano produces a concise "what's next" notice for the current moment in an active trip.
-- **Calendar View** – Browse all trip events on a monthly calendar.
-- **Share-to-App** – Share a document directly from any app to WanderVault; it is saved to your chosen trip and analysed automatically.
-- **Favourites** – Mark trips as favourites for quick access.
-- **Archive** – Archive completed trips to keep the main list tidy while retaining all data.
+- **Calendar View** – Switch the itinerary to a monthly calendar.
+- **Share-to-App** – Share a document directly from any app to WanderVault; it is saved to the trip you choose, or to a new one, and analysed automatically.
+- **Favourites** – Mark trips as favourites and filter the home list to show only them.
+- **Archive** – Archive completed trips to keep the main list tidy while retaining all data; a filter on the home list shows them.
 - **Notifications** – Daily trip reminders delivered via WorkManager.
 - **Settings** – Toggle trip-reminder notifications and manage app preferences.
 - **Backup & Restore** – Export and import the full database for safe storage.
@@ -67,7 +67,7 @@ cat.company.wandervault/
 |-------------------|--------------------------------------------|----------------|
 | Language          | Kotlin                                     | 2.3.10         |
 | UI                | Jetpack Compose (BOM)                      | 2026.02.01     |
-| Design system     | Material 3 + Adaptive Navigation Suite     | –              |
+| Design system     | Material 3                                 | –              |
 | Navigation        | Jetpack Navigation Compose                 | 2.8.9          |
 | ViewModel         | Jetpack Lifecycle                          | 2.10.0         |
 | Database          | Room                                       | 2.8.4          |

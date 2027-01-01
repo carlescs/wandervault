@@ -202,7 +202,7 @@ class ItineraryViewModelTest {
         override fun getFavoriteTrips(): Flow<List<Trip>> = flowOf(emptyList())
         override fun getArchivedTrips(): Flow<List<Trip>> = flowOf(emptyList())
         override fun getTripById(id: Int): Flow<Trip?> = flowOf(Trip(id, "Trip", defaultTimezone = zone))
-        override suspend fun saveTrip(trip: Trip) = Unit
+        override suspend fun saveTrip(trip: Trip): Int = trip.id
         override suspend fun updateTrip(trip: Trip) = Unit
         override suspend fun toggleFavoriteTrip(tripId: Int) = Unit
         override suspend fun archiveTrip(tripId: Int) = Unit

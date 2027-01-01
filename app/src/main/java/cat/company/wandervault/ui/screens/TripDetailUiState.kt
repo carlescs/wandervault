@@ -90,3 +90,22 @@ data class UpcomingEvent(
     /** The kind of itinerary event. */
     enum class EventType { ARRIVAL, DEPARTURE }
 }
+
+/**
+ * Dialogs opened from the trip actions in the top bar.
+ *
+ * @param editForm The values in the edit dialog, or `null` when it is closed.
+ */
+data class TripDetailDialogState(
+    val editForm: TripEditForm? = null,
+    val showDeleteDialog: Boolean = false,
+)
+
+/** One-off events the Trip Detail screen reacts to. */
+sealed class TripDetailEvent {
+    /** The trip was archived or unarchived; the user can undo it. */
+    data class ArchiveChanged(val change: ArchiveChange) : TripDetailEvent()
+
+    /** The trip was deleted, so the screen has to close. */
+    data object Deleted : TripDetailEvent()
+}

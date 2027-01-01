@@ -4,6 +4,7 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -11,17 +12,17 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import cat.company.wandervault.ui.LocalAnimatedVisibilityScope
-import cat.company.wandervault.ui.screens.ArchiveScreen
 import cat.company.wandervault.ui.screens.DataAdminScreen
 import cat.company.wandervault.ui.screens.DocumentChatScreen
 import cat.company.wandervault.ui.screens.DocumentInfoScreen
-import cat.company.wandervault.ui.screens.FavoritesScreen
 import cat.company.wandervault.ui.screens.HomeScreen
 import cat.company.wandervault.ui.screens.LocationDetailScreen
-import cat.company.wandervault.ui.screens.ProfileScreen
 import cat.company.wandervault.ui.screens.SettingsScreen
 import cat.company.wandervault.ui.screens.TransportDetailScreen
+import cat.company.wandervault.ui.screens.TripChatScreen
 import cat.company.wandervault.ui.screens.TripDetailScreen
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * Defines the full navigation graph for WanderVault via [NavHost].
@@ -53,30 +54,10 @@ internal fun WanderVaultNavHost(
             CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
                 HomeScreen(
                     onTripClick = { tripId -> navController.navigate(AppRoutes.tripDetail(tripId)) },
+                    onSettingsClick = { navController.navigate(AppRoutes.SETTINGS) },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-        }
-
-        composable(AppRoutes.FAVORITES) {
-            FavoritesScreen(
-                onTripClick = { tripId -> navController.navigate(AppRoutes.tripDetail(tripId)) },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
-        composable(AppRoutes.ARCHIVE) {
-            ArchiveScreen(
-                onTripClick = { tripId -> navController.navigate(AppRoutes.tripDetail(tripId)) },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
-        composable(AppRoutes.PROFILE) {
-            ProfileScreen(
-                onNavigateToSettings = { navController.navigate(AppRoutes.SETTINGS) },
-                modifier = Modifier.fillMaxSize(),
-            )
         }
 
         composable(
@@ -100,9 +81,35 @@ internal fun WanderVaultNavHost(
                     onNavigateToDocument = { documentId ->
                         navController.navigate(AppRoutes.documentInfo(documentId))
                     },
+                    onNavigateToChat = { navController.navigate(AppRoutes.tripChat(tripId)) },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+        }
+
+        composable(
+            route = AppRoutes.TRIP_CHAT,
+            arguments = listOf(navArgument("tripId") { type = NavType.IntType }),
+        ) { backStackEntry ->
+            val tripId = backStackEntry.arguments?.getInt("tripId")?.takeIf { it > 0 } ?: run {
+                navController.navigateUp()
+                return@composable
+            }
+            // Keep the chat's ViewModel with the trip screen below, so an answer that is still
+            // being generated isn't lost when the user goes back to look something up.
+            val viewModelOwner = remember(backStackEntry) {
+                navController.previousBackStackEntry ?: backStackEntry
+            }
+            TripChatScreen(
+                tripId = tripId,
+                onNavigateUp = { navController.navigateUp() },
+                modifier = Modifier.fillMaxSize(),
+                viewModel = koinViewModel(
+                    key = "TripChatViewModel:$tripId",
+                    viewModelStoreOwner = viewModelOwner,
+                    parameters = { parametersOf(tripId) },
+                ),
+            )
         }
 
         composable(

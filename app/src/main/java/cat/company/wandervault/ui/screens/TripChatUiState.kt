@@ -4,7 +4,7 @@ import cat.company.wandervault.domain.model.Trip
 import cat.company.wandervault.domain.model.TripChatSession
 
 /**
- * UI state for the trip chat tab.
+ * UI state for the trip chat screen.
  */
 sealed class TripChatUiState {
     /** Trip is being loaded. */

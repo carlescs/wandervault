@@ -22,12 +22,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DepartureBoard
 import androidx.compose.material.icons.outlined.Place
@@ -35,21 +38,29 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TipsAndUpdates
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +74,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,21 +84,35 @@ import cat.company.wandervault.ui.sharedTripCoverBounds
 import cat.company.wandervault.ui.theme.WanderVaultTheme
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
-/** Tabs shown in the Trip Detail bottom navigation bar. */
+/** Tabs shown below the Trip Detail top bar. */
 private enum class TripDetailTab(@StringRes val labelRes: Int, val icon: ImageVector) {
     DETAILS(R.string.trip_detail_tab_details, Icons.Default.Info),
-    CHAT(R.string.trip_detail_tab_chat, Icons.Default.Chat),
     ITINERARY(R.string.trip_detail_tab_itinerary, Icons.Default.DateRange),
-    CALENDAR(R.string.trip_detail_tab_calendar, Icons.Default.CalendarMonth),
     DOCUMENTS(R.string.trip_detail_tab_documents, Icons.Default.Folder),
 }
+
+/** Ways to view the trip's stops in the Itinerary tab. */
+private enum class ItineraryView(@StringRes val labelRes: Int, val icon: ImageVector) {
+    LIST(R.string.itinerary_view_list, Icons.AutoMirrored.Filled.FormatListBulleted),
+    CALENDAR(R.string.itinerary_view_calendar, Icons.Default.CalendarMonth),
+}
+
+/** Trip-level actions offered in the Trip Detail top bar. */
+internal data class TripDetailActions(
+    val onOpenChat: () -> Unit = {},
+    val onToggleFavorite: () -> Unit = {},
+    val onEdit: () -> Unit = {},
+    val onToggleArchived: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+)
 
 /** Height of the trip cover image when rendered below the top app bar. */
 private val BASE_IMAGE_HEIGHT = 260.dp
@@ -121,6 +147,7 @@ private val DETAIL_TIME_FORMATTER: DateTimeFormatter =
  * @param onNavigateToDestination Called when the user taps a destination in the itinerary or a stay in the calendar legend.
  * @param onNavigateToTransport Called when the user taps the transport icon in the itinerary.
  * @param onNavigateToDocument Called with the document ID when the user requests document info.
+ * @param onNavigateToChat Called when the user opens the trip's AI chat.
  * @param modifier Optional [Modifier].
  */
 @Composable
@@ -130,10 +157,35 @@ fun TripDetailScreen(
     onNavigateToDestination: (Int) -> Unit = {},
     onNavigateToTransport: (Int) -> Unit = {},
     onNavigateToDocument: (Int) -> Unit = {},
+    onNavigateToChat: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: TripDetailViewModel = koinViewModel(key = "TripDetailViewModel:$tripId", parameters = { parametersOf(tripId) }),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val dialogState by viewModel.dialogState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val archivedMessage = stringResource(R.string.trip_archived_snackbar)
+    val unarchivedMessage = stringResource(R.string.trip_unarchived_snackbar)
+    val undoLabel = stringResource(R.string.undo)
+    val currentOnNavigateUp by rememberUpdatedState(onNavigateUp)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                // Launched separately so an open snackbar doesn't hold up later events.
+                is TripDetailEvent.ArchiveChanged -> launch {
+                    val result = snackbarHostState.showSnackbar(
+                        message = if (event.change.isArchived) archivedMessage else unarchivedMessage,
+                        actionLabel = undoLabel,
+                        duration = SnackbarDuration.Short,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onUndoArchiveChange(event.change)
+                    }
+                }
+                TripDetailEvent.Deleted -> currentOnNavigateUp()
+            }
+        }
+    }
     BackHandler(onBack = onNavigateUp)
     TripDetailContent(
         uiState = uiState,
@@ -146,8 +198,34 @@ fun TripDetailScreen(
         onDeleteDescription = viewModel::deleteDescription,
         onClearDescriptionSource = viewModel::onClearDescriptionSource,
         onRefreshWhatsNext = viewModel::refreshWhatsNext,
+        actions = TripDetailActions(
+            onOpenChat = onNavigateToChat,
+            onToggleFavorite = viewModel::onToggleFavorite,
+            onEdit = viewModel::onEditClick,
+            onToggleArchived = viewModel::onToggleArchived,
+            onDelete = viewModel::onDeleteClick,
+        ),
+        snackbarHostState = snackbarHostState,
         modifier = modifier,
     )
+
+    dialogState.editForm?.let { form ->
+        EditTripDialog(
+            form = form,
+            onFormChange = viewModel::onEditFormChange,
+            onSave = viewModel::onSaveEdit,
+            onDismiss = viewModel::onDismissEditDialog,
+        )
+    }
+
+    val trip = (uiState as? TripDetailUiState.Success)?.trip
+    if (dialogState.showDeleteDialog && trip != null) {
+        DeleteTripConfirmationDialog(
+            tripTitle = trip.title,
+            onConfirm = viewModel::onConfirmDelete,
+            onDismiss = viewModel::onDismissDeleteDialog,
+        )
+    }
 }
 
 /**
@@ -159,6 +237,7 @@ fun TripDetailScreen(
  * @param onNavigateToDestination Called when the user taps a destination in the itinerary tab or a stay in the calendar legend.
  * @param onNavigateToTransport Called when the user taps the transport icon in the itinerary tab.
  * @param onNavigateToDocument Called with the document ID when the user requests document info.
+ * @param actions Callbacks for the trip-level actions in the top bar.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -173,9 +252,12 @@ internal fun TripDetailContent(
     onDeleteDescription: () -> Unit = {},
     onClearDescriptionSource: () -> Unit = {},
     onRefreshWhatsNext: () -> Unit = {},
+    actions: TripDetailActions = TripDetailActions(),
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(TripDetailTab.DETAILS) }
+    var itineraryView by rememberSaveable { mutableStateOf(ItineraryView.LIST) }
 
     val hasImage = uiState is TripDetailUiState.Success && uiState.trip.imageUri != null
     val isImageCoveringTopBar = hasImage && selectedTab == TripDetailTab.DETAILS
@@ -198,6 +280,7 @@ internal fun TripDetailContent(
             modifier
         },
         contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             Column {
                 TopAppBar(
@@ -211,6 +294,8 @@ internal fun TripDetailContent(
                                 } else {
                                     stringResource(R.string.trip_detail_title)
                                 },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     },
@@ -219,6 +304,34 @@ internal fun TripDetailContent(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.trip_detail_navigate_up),
+                                tint = navIconColor,
+                            )
+                        }
+                    },
+                    actions = {
+                        if (uiState is TripDetailUiState.Success) {
+                            if (uiState.isAiAvailable) {
+                                IconButton(onClick = actions.onOpenChat) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                                        contentDescription = stringResource(R.string.trip_detail_open_chat),
+                                        tint = navIconColor,
+                                    )
+                                }
+                            }
+                            // Matches the home list, where archived trips can't be favorites.
+                            if (!uiState.trip.isArchived) {
+                                TripFavoriteButton(
+                                    isFavorite = uiState.trip.isFavorite,
+                                    onClick = actions.onToggleFavorite,
+                                    tint = navIconColor,
+                                )
+                            }
+                            TripActionsMenu(
+                                isArchived = uiState.trip.isArchived,
+                                onEditClick = actions.onEdit,
+                                onArchiveClick = actions.onToggleArchived,
+                                onDeleteClick = actions.onDelete,
                                 tint = navIconColor,
                             )
                         }
@@ -278,25 +391,65 @@ internal fun TripDetailContent(
                 onNavigateToDocument = onNavigateToDocument,
                 onRefreshWhatsNext = onRefreshWhatsNext,
             )
-            TripDetailTab.CHAT -> TripChatTabContent(
-                tripId = tripId,
-                innerPadding = innerPadding,
-            )
-            TripDetailTab.ITINERARY -> ItineraryTabContent(
-                tripId = tripId,
-                innerPadding = innerPadding,
-                onDestinationClick = onNavigateToDestination,
-                onTransportClick = onNavigateToTransport,
-            )
-            TripDetailTab.CALENDAR -> CalendarTabContent(
-                tripId = tripId,
-                innerPadding = innerPadding,
-                onDestinationClick = onNavigateToDestination,
-            )
+            TripDetailTab.ITINERARY -> Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding()),
+            ) {
+                ItineraryViewToggle(
+                    selected = itineraryView,
+                    onSelected = { itineraryView = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                )
+                Box(modifier = Modifier.weight(1f)) {
+                    val contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding())
+                    when (itineraryView) {
+                        ItineraryView.LIST -> ItineraryTabContent(
+                            tripId = tripId,
+                            innerPadding = contentPadding,
+                            onDestinationClick = onNavigateToDestination,
+                            onTransportClick = onNavigateToTransport,
+                        )
+                        ItineraryView.CALENDAR -> CalendarTabContent(
+                            tripId = tripId,
+                            innerPadding = contentPadding,
+                            onDestinationClick = onNavigateToDestination,
+                        )
+                    }
+                }
+            }
             TripDetailTab.DOCUMENTS -> TripDocumentsTabContent(
                 tripId = tripId,
                 innerPadding = innerPadding,
                 onNavigateToDocument = onNavigateToDocument,
+            )
+        }
+    }
+}
+
+/** Segmented button that switches the Itinerary tab between its list and calendar views. */
+@Composable
+private fun ItineraryViewToggle(
+    selected: ItineraryView,
+    onSelected: (ItineraryView) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SingleChoiceSegmentedButtonRow(modifier = modifier) {
+        ItineraryView.entries.forEachIndexed { index, view ->
+            SegmentedButton(
+                selected = view == selected,
+                onClick = { onSelected(view) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = ItineraryView.entries.size),
+                icon = {
+                    Icon(
+                        imageVector = view.icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(SegmentedButtonDefaults.IconSize),
+                    )
+                },
+                label = { Text(stringResource(view.labelRes)) },
             )
         }
     }

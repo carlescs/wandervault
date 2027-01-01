@@ -13,7 +13,9 @@ interface TripRepository {
      * Returns a [Flow] that emits the trip with the given [id], or `null` if not found.
      */
     fun getTripById(id: Int): Flow<Trip?>
-    suspend fun saveTrip(trip: Trip)
+
+    /** Inserts [trip] and returns the ID it was given. */
+    suspend fun saveTrip(trip: Trip): Int
     suspend fun updateTrip(trip: Trip)
     suspend fun toggleFavoriteTrip(tripId: Int)
     suspend fun archiveTrip(tripId: Int)

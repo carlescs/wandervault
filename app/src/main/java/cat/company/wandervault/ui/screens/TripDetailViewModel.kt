@@ -1,12 +1,15 @@
 package cat.company.wandervault.ui.screens
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import android.util.Log
 import cat.company.wandervault.domain.model.Activity
 import cat.company.wandervault.domain.model.Destination
 import cat.company.wandervault.domain.model.Trip
 import cat.company.wandervault.domain.model.computeNextStepDeadline
+import cat.company.wandervault.domain.usecase.ArchiveTripUseCase
+import cat.company.wandervault.domain.usecase.DeleteTripUseCase
+import cat.company.wandervault.domain.usecase.EditTripUseCase
 import cat.company.wandervault.domain.usecase.GenerateTripDescriptionUseCase
 import cat.company.wandervault.domain.usecase.GenerateWhatsNextUseCase
 import cat.company.wandervault.domain.usecase.GetActivitiesForTripUseCase
@@ -15,14 +18,20 @@ import cat.company.wandervault.domain.usecase.GetDocumentByIdUseCase
 import cat.company.wandervault.domain.usecase.GetTripUseCase
 import cat.company.wandervault.domain.usecase.SaveTripDescriptionUseCase
 import cat.company.wandervault.domain.usecase.SaveTripWhatsNextUseCase
+import cat.company.wandervault.domain.usecase.ToggleFavoriteTripUseCase
+import cat.company.wandervault.domain.usecase.UnarchiveTripUseCase
+import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.ZonedDateTime
 
 /**
  * ViewModel for the Trip Detail screen.
@@ -39,6 +48,11 @@ import java.time.ZonedDateTime
  *   scheduled activities.
  * @param getDocumentById Use-case that resolves a [cat.company.wandervault.domain.model.TripDocument]
  *   by its ID; used to look up the name of the source document linked to the AI description.
+ * @param editTrip Use-case that saves changes from the edit dialog.
+ * @param toggleFavorite Use-case that marks or unmarks the trip as a favorite.
+ * @param archiveTrip Use-case that archives the trip.
+ * @param unarchiveTrip Use-case that moves the trip back out of the archive.
+ * @param deleteTrip Use-case that permanently deletes the trip.
  */
 class TripDetailViewModel(
     private val tripId: Int,
@@ -50,10 +64,26 @@ class TripDetailViewModel(
     private val saveTripWhatsNextUseCase: SaveTripWhatsNextUseCase,
     private val getActivitiesForTripUseCase: GetActivitiesForTripUseCase,
     private val getDocumentById: GetDocumentByIdUseCase,
+    private val editTrip: EditTripUseCase,
+    private val toggleFavorite: ToggleFavoriteTripUseCase,
+    private val archiveTrip: ArchiveTripUseCase,
+    private val unarchiveTrip: UnarchiveTripUseCase,
+    private val deleteTrip: DeleteTripUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<TripDetailUiState>(TripDetailUiState.Loading)
     val uiState: StateFlow<TripDetailUiState> = _uiState.asStateFlow()
+
+    private val _dialogState = MutableStateFlow(TripDetailDialogState())
+
+    /** Which trip-level dialogs (edit, delete) are open. */
+    val dialogState: StateFlow<TripDetailDialogState> = _dialogState.asStateFlow()
+
+    private val _events = Channel<TripDetailEvent>(Channel.UNLIMITED)
+    val events: Flow<TripDetailEvent> = _events.receiveAsFlow()
+
+    /** `true` while the trip is being deleted, when its disappearance is expected and not an error. */
+    private var isDeleting = false
 
     /** Cached trip used for on-demand generation/deletion triggered by the user. */
     private var lastTrip: Trip? = null
@@ -110,6 +140,7 @@ class TripDetailViewModel(
             }
                 .collect { (trip, destinations, activities, aiAvailable) ->
                     if (trip == null) {
+                        if (isDeleting) return@collect
                         _uiState.value = TripDetailUiState.Error
                         return@collect
                     }
@@ -284,6 +315,80 @@ class TripDetailViewModel(
         generateWhatsNext(trip, destinations, activities)
     }
 
+    fun onEditClick() {
+        val trip = lastTrip ?: return
+        _dialogState.update { it.copy(editForm = TripEditForm(trip)) }
+    }
+
+    fun onEditFormChange(form: TripEditForm) {
+        _dialogState.update { it.copy(editForm = form) }
+    }
+
+    fun onDismissEditDialog() {
+        _dialogState.update { it.copy(editForm = null) }
+    }
+
+    fun onSaveEdit() {
+        val form = _dialogState.value.editForm?.takeIf { it.isValid } ?: return
+        onDismissEditDialog()
+        viewModelScope.launch {
+            editTrip(form.tripId, form.title, form.imageUri, form.timezone)
+        }
+    }
+
+    fun onToggleFavorite() {
+        viewModelScope.launch { toggleFavorite(tripId) }
+    }
+
+    /** Archives the trip, or unarchives it if it is already archived. */
+    fun onToggleArchived() {
+        val trip = lastTrip ?: return
+        viewModelScope.launch {
+            val change = ArchiveChange(tripId, isArchived = !trip.isArchived)
+            setArchived(change.isArchived)
+            _events.send(TripDetailEvent.ArchiveChanged(change))
+        }
+    }
+
+    fun onUndoArchiveChange(change: ArchiveChange) {
+        viewModelScope.launch { setArchived(!change.isArchived) }
+    }
+
+    private suspend fun setArchived(isArchived: Boolean) {
+        if (isArchived) archiveTrip(tripId) else unarchiveTrip(tripId)
+    }
+
+    fun onDeleteClick() {
+        _dialogState.update { it.copy(showDeleteDialog = true) }
+    }
+
+    fun onDismissDeleteDialog() {
+        _dialogState.update { it.copy(showDeleteDialog = false) }
+    }
+
+    fun onConfirmDelete() {
+        onDismissDeleteDialog()
+        val trip = lastTrip ?: return
+        if (isDeleting) return
+        isDeleting = true
+        viewModelScope.launch {
+            try {
+                deleteTrip(trip)
+                _events.send(TripDetailEvent.Deleted)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                isDeleting = false
+                Log.e(TAG, "Failed to delete trip", e)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        _events.close()
+    }
+
     private fun generateDescription(trip: Trip, destinations: List<Destination>) {
         viewModelScope.launch {
             val text = try {
@@ -312,7 +417,8 @@ class TripDetailViewModel(
             }
 
             try {
-                saveTripDescriptionUseCase(trip, text)
+                // Use the latest trip: it may have been edited, favorited or archived meanwhile.
+                saveTripDescriptionUseCase(lastTrip ?: trip, text)
             } catch (e: Exception) {
                 Log.e(TAG, "Generated description displayed but not saved to database", e)
             }
@@ -399,10 +505,17 @@ class TripDetailViewModel(
 }
 
 /**
- * Returns a copy of this trip with [Trip.nextStep] and [Trip.nextStepDeadline] cleared, used as
- * a stable key for detecting itinerary changes without being affected by persistence round-trips.
+ * Returns a copy of this trip without the fields that have no bearing on the itinerary, used as
+ * a stable key for detecting itinerary changes. Saving a "what's next" notice, favoriting,
+ * archiving or changing the cover therefore doesn't trigger a new generation.
  */
-private fun Trip.itineraryKey() = copy(nextStep = null, nextStepDeadline = null)
+private fun Trip.itineraryKey() = copy(
+    nextStep = null,
+    nextStepDeadline = null,
+    isFavorite = false,
+    isArchived = false,
+    imageUri = null,
+)
 
 private data class WhatsNextInputs(
     val trip: Trip?,

@@ -44,9 +44,7 @@ class TripRepositoryImpl(
         tripEntity?.toDomain(destinations)
     }
 
-    override suspend fun saveTrip(trip: Trip) {
-        tripDao.insert(trip.toEntity())
-    }
+    override suspend fun saveTrip(trip: Trip): Int = tripDao.insert(trip.toEntity()).toInt()
 
     override suspend fun updateTrip(trip: Trip) {
         tripDao.update(trip.toEntity())
