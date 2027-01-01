@@ -343,6 +343,7 @@
     <string name="documents_add_action">Add</string>
     <string name="documents_open_action">Open</string>
     <string name="documents_open_content_desc">Open document: %s</string>
+    <string name="documents_file_missing">This file isn\'t on this phone. Restore a backup or upload it again.</string>
     <string name="documents_no_app_to_open">No app available to open this document</string>
     <string name="documents_empty_root_subtitle">Create a folder or upload a file to get started</string>
     <string name="documents_empty_folder_subtitle">Upload a file or create a sub-folder</string>
@@ -496,6 +497,14 @@
     <string name="settings_section_notifications">Notifications</string>
     <string name="settings_notifications_label">Trip reminders</string>
     <string name="settings_notifications_subtitle">A daily update around each trip, plus alerts before departures and hotel or flight check-in</string>
+
+    <!-- App lock -->
+    <string name="settings_section_security">Security</string>
+    <string name="settings_app_lock_label">App lock</string>
+    <string name="settings_app_lock_subtitle">Ask for your fingerprint, face or PIN to open the app, and hide it from recent apps</string>
+    <string name="settings_app_lock_no_screen_lock">Set up a screen lock in your phone\'s settings first</string>
+    <string name="app_lock_title">Unlock WanderVault</string>
+    <string name="app_lock_unlock">Unlock</string>
 
     <!-- Notification channel -->
     <string name="notification_channel_name">Trip Reminders</string>

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 7,
-    "identityHash": "c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8",
+    "identityHash": "5cb5a7e71b2f34f3d54e012db8737ffc",
     "entities": [
       {
         "tableName": "trips",
@@ -23,8 +23,7 @@
           {
             "fieldPath": "imageUri",
             "columnName": "imageUri",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -65,14 +64,12 @@
           {
             "fieldPath": "arrivalDateTime",
             "columnName": "arrivalDateTime",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "departureDateTime",
             "columnName": "departureDateTime",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -119,20 +116,17 @@
           {
             "fieldPath": "company",
             "columnName": "company",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "flightNumber",
             "columnName": "flightNumber",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "reservationConfirmationNumber",
             "columnName": "reservationConfirmationNumber",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -169,7 +163,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5cb5a7e71b2f34f3d54e012db8737ffc')"
     ]
   }
 }

@@ -42,33 +42,7 @@ val dataModule = module {
             androidContext(),
             WanderVaultDatabase::class.java,
             WanderVaultDatabase.DATABASE_NAME,
-        ).addMigrations(
-            WanderVaultDatabase.MIGRATION_1_2,
-            WanderVaultDatabase.MIGRATION_2_3,
-            WanderVaultDatabase.MIGRATION_3_4,
-            WanderVaultDatabase.MIGRATION_4_5,
-            WanderVaultDatabase.MIGRATION_5_6,
-            WanderVaultDatabase.MIGRATION_6_7,
-            WanderVaultDatabase.MIGRATION_7_8,
-            WanderVaultDatabase.MIGRATION_8_9,
-            WanderVaultDatabase.MIGRATION_9_10,
-            WanderVaultDatabase.MIGRATION_10_11,
-            WanderVaultDatabase.MIGRATION_11_12,
-            WanderVaultDatabase.MIGRATION_12_13,
-            WanderVaultDatabase.MIGRATION_13_14,
-            WanderVaultDatabase.MIGRATION_14_15,
-            WanderVaultDatabase.MIGRATION_15_16,
-            WanderVaultDatabase.MIGRATION_16_17,
-            WanderVaultDatabase.MIGRATION_17_18,
-            WanderVaultDatabase.MIGRATION_18_19,
-            WanderVaultDatabase.MIGRATION_19_20,
-            WanderVaultDatabase.MIGRATION_20_21,
-            WanderVaultDatabase.MIGRATION_21_22,
-            WanderVaultDatabase.MIGRATION_22_23,
-            WanderVaultDatabase.MIGRATION_23_24,
-            WanderVaultDatabase.MIGRATION_24_25,
-            WanderVaultDatabase.MIGRATION_25_26,
-        ).build()
+        ).addMigrations(*WanderVaultDatabase.ALL_MIGRATIONS).build()
     }
     single { get<WanderVaultDatabase>().tripDao() }
     single { get<WanderVaultDatabase>().destinationDao() }

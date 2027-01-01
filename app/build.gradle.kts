@@ -58,7 +58,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -76,7 +77,12 @@ android {
         compose = true
         buildConfig = true
     }
-    packaging {
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            // android.util.Log and the like do nothing in tests that don't use Robolectric.
+            isReturnDefaultValues = true
+        }
     }
 }
 
@@ -112,6 +118,7 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.room.testing)

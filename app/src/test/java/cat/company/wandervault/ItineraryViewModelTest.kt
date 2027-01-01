@@ -7,7 +7,6 @@ import cat.company.wandervault.domain.model.TransportLeg
 import cat.company.wandervault.domain.model.TransportType
 import cat.company.wandervault.domain.model.Trip
 import cat.company.wandervault.domain.repository.ActivityRepository
-import cat.company.wandervault.domain.repository.AppPreferencesRepository
 import cat.company.wandervault.domain.repository.DestinationRepository
 import cat.company.wandervault.domain.repository.TransportRepository
 import cat.company.wandervault.domain.repository.TripRepository
@@ -77,7 +76,7 @@ class ItineraryViewModelTest {
         updateDestination = UpdateDestinationUseCase(destinations),
         deleteDestination = DeleteDestinationUseCase(destinations),
         deleteTransport = DeleteTransportUseCase(transports),
-        getDefaultZoneId = GetDefaultZoneIdUseCase(FakeTripRepository(tripZone), FakePreferences(null)),
+        getDefaultZoneId = GetDefaultZoneIdUseCase(FakeTripRepository(tripZone), FakeAppPreferences()),
         getActivitiesForTrip = GetActivitiesForTripUseCase(
             object : ActivityRepository by unused() {
                 override fun getActivitiesForTrip(tripId: Int): Flow<List<Activity>> = flowOf(listOf(museum))
@@ -168,7 +167,7 @@ class ItineraryViewModelTest {
     @Test
     fun `default timezone falls back from trip to app to device`() = runTest {
         suspend fun resolve(trip: String?, app: String?) =
-            GetDefaultZoneIdUseCase(FakeTripRepository(trip), FakePreferences(app)) { paris }(1).first()
+            GetDefaultZoneIdUseCase(FakeTripRepository(trip), FakeAppPreferences(defaultTimezone = app)) { paris }(1).first()
 
         assertEquals(tokyo, resolve("Asia/Tokyo", "Europe/London"))
         assertEquals(ZoneId.of("Europe/London"), resolve(null, "Europe/London"))
@@ -223,16 +222,5 @@ class ItineraryViewModelTest {
         override suspend fun unarchiveTrip(tripId: Int) = Unit
         override suspend fun deleteTrip(trip: Trip) = Unit
         override suspend fun updateTripWhatsNext(tripId: Int, nextStep: String?, nextStepDeadline: ZonedDateTime?) = Unit
-    }
-
-    private class FakePreferences(private val zone: String?) : AppPreferencesRepository {
-        override fun getDefaultTimezone(): String? = zone
-        override fun setDefaultTimezone(zoneId: String?) = Unit
-        override fun getAiLanguage(): String? = null
-        override fun setAiLanguage(languageTag: String?) = Unit
-        override fun getAiEnabled(): Boolean = true
-        override fun setAiEnabled(enabled: Boolean) = Unit
-        override fun getNotificationsEnabled(): Boolean = true
-        override fun setNotificationsEnabled(enabled: Boolean) = Unit
     }
 }

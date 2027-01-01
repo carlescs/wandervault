@@ -3,6 +3,7 @@ package cat.company.wandervault.ui.screens
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -15,11 +16,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SmartToy
@@ -48,6 +52,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -87,6 +92,7 @@ internal val AI_LANGUAGE_TAGS = listOf(
  * - An app-wide default timezone selector under the "General" section.
  * - An AI language selector under the "AI" section.
  * - A notifications toggle under the "Notifications" section.
+ * - An app lock toggle under the "Security" section.
  * - A "Data Administration" entry that opens the backup/restore flow.
  *
  * @param onNavigateUp Called when the user taps the back button.
@@ -133,6 +139,13 @@ fun SettingsScreen(
                 viewModel.onNotificationsEnabledChange(enabled)
             }
         },
+        onAppLockEnabledChange = { enabled ->
+            if (enabled && !context.hasScreenLock()) {
+                Toast.makeText(context, R.string.settings_app_lock_no_screen_lock, Toast.LENGTH_LONG).show()
+            } else {
+                viewModel.onAppLockEnabledChange(enabled)
+            }
+        },
         modifier = modifier,
     )
 }
@@ -147,6 +160,7 @@ internal fun SettingsContent(
     onAiEnabledChange: (Boolean) -> Unit = {},
     onAiLanguageChange: (String?) -> Unit = {},
     onNotificationsEnabledChange: (Boolean) -> Unit = {},
+    onAppLockEnabledChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -168,7 +182,8 @@ internal fun SettingsContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState()),
         ) {
             // ── General section ────────────────────────────────────────────
             Text(
@@ -219,9 +234,29 @@ internal fun SettingsContent(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             HorizontalDivider()
-            NotificationsRow(
+            SettingsSwitchRow(
+                icon = Icons.Default.NotificationsNone,
+                label = stringResource(R.string.settings_notifications_label),
+                subtitle = stringResource(R.string.settings_notifications_subtitle),
                 enabled = uiState.notificationsEnabled,
                 onEnabledChange = onNotificationsEnabledChange,
+            )
+            HorizontalDivider()
+
+            // ── Security section ───────────────────────────────────────────
+            Text(
+                text = stringResource(R.string.settings_section_security),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            HorizontalDivider()
+            SettingsSwitchRow(
+                icon = Icons.Default.Lock,
+                label = stringResource(R.string.settings_app_lock_label),
+                subtitle = stringResource(R.string.settings_app_lock_subtitle),
+                enabled = uiState.appLockEnabled,
+                onEnabledChange = onAppLockEnabledChange,
             )
             HorizontalDivider()
 
@@ -496,15 +531,17 @@ private fun AiLanguageRow(
 }
 
 /**
- * A settings row with a toggle for enabling or disabling trip approach notifications.
+ * A settings row with an icon, a [label], a [subtitle] and a toggle.
  */
 @Composable
-private fun NotificationsRow(
+private fun SettingsSwitchRow(
+    icon: ImageVector,
+    label: String,
+    subtitle: String,
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val label = stringResource(R.string.settings_notifications_label)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -516,7 +553,7 @@ private fun NotificationsRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            Icons.Default.NotificationsNone,
+            icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(24.dp),
@@ -528,7 +565,7 @@ private fun NotificationsRow(
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                text = stringResource(R.string.settings_notifications_subtitle),
+                text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

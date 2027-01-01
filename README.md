@@ -27,7 +27,8 @@ An Android travel planning app powered by ML Kit and Gemini Nano that helps you 
 - **Notifications** – A daily update at 9:00 around each trip, plus alerts before departures, when online flight check-in usually opens, and on arrival at a hotel.
 - **Languages** – The app is written in English; Play Console translates it from `values/strings.xml`.
 - **Settings** – Toggle trip-reminder notifications and manage app preferences.
-- **Backup & Restore** – Export and import the full database for safe storage.
+- **App Lock** – Optionally ask for the phone's fingerprint, face or PIN when the app is opened or reopened after a minute, and hide it from recent apps.
+- **Backup & Restore** – Export and import the full database for safe storage. Android's own cloud backup only holds trips and settings, encrypted with the phone's screen lock (settings alone on Android 8); travel documents and cover photos are never part of it.
 - **Adaptive Layout** – Material 3 UI scales to phones and tablets.
 
 ---
@@ -185,7 +186,9 @@ Destination notes are checked with ML Kit Language Identification after the user
 
 ## Database
 
-Room database with **23 schema versions** (`WanderVaultDatabase`). All migrations are explicit; `fallbackToDestructiveMigration()` is only allowed in debug builds.
+Room database with **26 schema versions** (`WanderVaultDatabase`). All migrations are explicit; `fallbackToDestructiveMigration()` is only allowed in debug builds.
+
+To change the schema, raise the version, add the migration to `ALL_MIGRATIONS`, build, commit the new file in `app/schemas/` and raise `CURRENT_VERSION` in `MigrationTest`. That test runs with the unit tests and upgrades a database of every older version.
 
 Entities: `TripEntity`, `DestinationEntity`, `TransportEntity`, `TransportLegEntity`, `HotelEntity`, `ActivityEntity`, `TripDocumentEntity`, `TripDocumentFolderEntity`.
 

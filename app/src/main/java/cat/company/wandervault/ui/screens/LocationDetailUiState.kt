@@ -35,6 +35,7 @@ data class HotelEditState(
  * @param description An optional description or notes.
  * @param dateTime The optional date and time of the activity.
  * @param confirmationNumber The optional booking or confirmation code.
+ * @param sourceDocumentId The document the activity was taken from, kept when it is edited.
  */
 data class ActivityEditState(
     val id: Int = 0,
@@ -42,6 +43,7 @@ data class ActivityEditState(
     val description: String = "",
     val dateTime: ZonedDateTime? = null,
     val confirmationNumber: String = "",
+    val sourceDocumentId: Int? = null,
 )
 
 /**

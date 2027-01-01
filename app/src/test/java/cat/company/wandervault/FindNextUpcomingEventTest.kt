@@ -6,7 +6,6 @@ import cat.company.wandervault.domain.model.Destination
 import cat.company.wandervault.domain.model.Transport
 import cat.company.wandervault.domain.model.TransportLeg
 import cat.company.wandervault.domain.model.TransportType
-import cat.company.wandervault.domain.repository.AppPreferencesRepository
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -23,16 +22,7 @@ import java.time.ZonedDateTime
  */
 class FindNextUpcomingEventTest {
 
-    private val fakePreferences = object : AppPreferencesRepository {
-        override fun getDefaultTimezone(): String? = null
-        override fun setDefaultTimezone(zoneId: String?) = Unit
-        override fun getAiLanguage(): String? = null
-        override fun setAiLanguage(languageTag: String?) = Unit
-        override fun getAiEnabled(): Boolean = true
-        override fun setAiEnabled(enabled: Boolean) = Unit
-        override fun getNotificationsEnabled(): Boolean = true
-        override fun setNotificationsEnabled(enabled: Boolean) = Unit
-    }
+    private val fakePreferences = FakeAppPreferences()
 
     private val repo = TripDescriptionRepositoryImpl(fakePreferences)
 

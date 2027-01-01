@@ -6,7 +6,6 @@ import cat.company.wandervault.domain.model.Destination
 import cat.company.wandervault.domain.model.Hotel
 import cat.company.wandervault.domain.model.Trip
 import cat.company.wandervault.domain.model.TripDocument
-import cat.company.wandervault.domain.repository.AppPreferencesRepository
 import cat.company.wandervault.domain.repository.TripDescriptionRepository
 import cat.company.wandervault.domain.usecase.AskTripQuestionUseCase
 import kotlinx.coroutines.test.runTest
@@ -19,16 +18,7 @@ import java.time.ZonedDateTime
 
 class TripChatFeatureTest {
 
-    private val fakePreferences = object : AppPreferencesRepository {
-        override fun getDefaultTimezone(): String? = null
-        override fun setDefaultTimezone(zoneId: String?) = Unit
-        override fun getAiLanguage(): String? = null
-        override fun setAiLanguage(languageTag: String?) = Unit
-        override fun getAiEnabled(): Boolean = true
-        override fun setAiEnabled(enabled: Boolean) = Unit
-        override fun getNotificationsEnabled(): Boolean = true
-        override fun setNotificationsEnabled(enabled: Boolean) = Unit
-    }
+    private val fakePreferences = FakeAppPreferences()
 
     private val repository = TripDescriptionRepositoryImpl(fakePreferences)
 

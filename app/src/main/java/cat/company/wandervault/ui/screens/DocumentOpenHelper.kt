@@ -25,6 +25,11 @@ internal fun openTripDocument(context: Context, document: TripDocument) {
         val contentUri = if (uri.scheme == "file") {
             val path = uri.path
                 ?: throw IllegalArgumentException("File URI has no path: $uri")
+            if (!File(path).exists()) {
+                // Android's cloud backup restores the list of documents, but not the files.
+                Toast.makeText(context, R.string.documents_file_missing, Toast.LENGTH_LONG).show()
+                return
+            }
             FileProvider.getUriForFile(
                 context,
                 "${context.packageName}.fileprovider",
