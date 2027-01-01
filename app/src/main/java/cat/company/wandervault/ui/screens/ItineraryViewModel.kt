@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import cat.company.wandervault.domain.model.Destination
 import cat.company.wandervault.domain.usecase.DeleteDestinationUseCase
 import cat.company.wandervault.domain.usecase.DeleteTransportUseCase
+import cat.company.wandervault.domain.usecase.GetActivitiesForTripUseCase
 import cat.company.wandervault.domain.usecase.GetDefaultZoneIdUseCase
 import cat.company.wandervault.domain.usecase.GetDestinationsForTripUseCase
 import cat.company.wandervault.domain.usecase.SaveDestinationUseCase
@@ -32,6 +33,7 @@ import java.time.ZonedDateTime
  * @param deleteDestination Use-case that removes a destination.
  * @param deleteTransport Use-case that removes a transport (and all its legs via CASCADE).
  * @param getDefaultZoneId Use-case that resolves the timezone for newly picked date-times.
+ * @param getActivitiesForTrip Use-case that returns the activities shown in the calendar.
  */
 class ItineraryViewModel(
     private val tripId: Int,
@@ -41,6 +43,7 @@ class ItineraryViewModel(
     private val deleteDestination: DeleteDestinationUseCase,
     private val deleteTransport: DeleteTransportUseCase,
     private val getDefaultZoneId: GetDefaultZoneIdUseCase,
+    private val getActivitiesForTrip: GetActivitiesForTripUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ItineraryUiState())
@@ -50,6 +53,11 @@ class ItineraryViewModel(
         viewModelScope.launch {
             getDestinationsForTrip(tripId).collect { destinations ->
                 _uiState.update { it.copy(destinations = destinations, isLoading = false) }
+            }
+        }
+        viewModelScope.launch {
+            getActivitiesForTrip(tripId).collect { activities ->
+                _uiState.update { it.copy(activities = activities) }
             }
         }
         viewModelScope.launch {

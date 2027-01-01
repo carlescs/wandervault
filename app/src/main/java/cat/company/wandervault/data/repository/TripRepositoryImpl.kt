@@ -7,6 +7,7 @@ import cat.company.wandervault.data.local.TripDao
 import cat.company.wandervault.data.local.TripEntity
 import cat.company.wandervault.data.local.WanderVaultDatabase
 import cat.company.wandervault.domain.model.Trip
+import cat.company.wandervault.domain.model.tripListOrder
 import cat.company.wandervault.domain.repository.TripRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -93,7 +94,7 @@ private fun mapToSortedTripList(
             val destinations = destinationsByTripId[tripEntity.id].orEmpty()
             tripEntity.toDomain(destinations)
         }
-        .sortedWith(compareBy(nullsLast<LocalDate>()) { trip: Trip -> trip.startDate }.thenBy { it.id })
+        .sortedWith(tripListOrder(LocalDate.now()))
 }
 
 /** Derives [Trip.startDate] and [Trip.endDate] from the given destination date projections. */

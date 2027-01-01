@@ -1,24 +1,12 @@
 package cat.company.wandervault.data.notification
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.util.Log
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import cat.company.wandervault.MainActivity
 import cat.company.wandervault.R
 import cat.company.wandervault.domain.model.Trip
 import cat.company.wandervault.domain.model.activeNotificationNextStep
@@ -34,17 +22,14 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
-import java.util.concurrent.TimeUnit
 
 /**
- * A [CoroutineWorker] that checks for upcoming trips once per day and fires a notification for
- * each trip that starts within the next [NOTIFY_DAYS_AHEAD] days or is currently ongoing.
+ * A [CoroutineWorker] that sends the daily update: one notification for each trip that starts within the next [NOTIFY_DAYS_AHEAD] days or is currently ongoing.
  *
  * The notification content is the trip's "What's Next" AI notice when available, falling back to a
  * countdown message. Tapping the notification opens the trip detail screen.
  *
- * Scheduling is managed via [schedule] and [cancel] companion helpers; the unique work name
- * is [WORK_NAME].
+ * [AlarmTripReminderScheduler] decides when it runs.
  */
 class TripNotificationWorker(
     private val appContext: Context,
@@ -59,7 +44,7 @@ class TripNotificationWorker(
 
     override suspend fun doWork(): Result {
         if (!appPreferences.getNotificationsEnabled()) return Result.success()
-        if (!canPostNotifications()) return Result.success()
+        if (!TripNotifications.canPost(appContext)) return Result.success()
 
         val now = ZonedDateTime.now()
         val today = now.toLocalDate()
@@ -82,40 +67,14 @@ class TripNotificationWorker(
         return Result.success()
     }
 
-    @SuppressLint("MissingPermission") // Checked by canPostNotifications(), which lint cannot see into.
-    private fun sendNotification(trip: Trip, contentText: String) {
-        if (!canPostNotifications()) {
-            return
-        }
-
-        val notificationTitle = trip.title.ifBlank {
-            appContext.getString(R.string.notification_trip_fallback_title)
-        }
-
-        val intent = Intent(appContext, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(MainActivity.EXTRA_TRIP_ID, trip.id)
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            appContext,
-            trip.id,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-        val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(notificationTitle)
-            .setContentText(contentText)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-
-        NotificationManagerCompat.from(appContext).notify(NOTIFICATION_TAG, trip.id, notification)
-    }
+    private fun sendNotification(trip: Trip, contentText: String) = TripNotifications.post(
+        context = appContext,
+        tag = TripNotifications.TAG_DAILY,
+        id = trip.id,
+        tripId = trip.id,
+        title = trip.title.ifBlank { appContext.getString(R.string.notification_trip_fallback_title) },
+        text = contentText,
+    )
 
     /**
      * Resolves the notification body for [trip].
@@ -178,17 +137,6 @@ class TripNotificationWorker(
         }
     }
 
-    private fun canPostNotifications(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return true
-        }
-
-        return ContextCompat.checkSelfPermission(
-            appContext,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
-    }
-
     /**
      * Builds the non-AI fallback notification body used when there is no valid stored notice and
      * an expired one could not be refreshed.
@@ -209,61 +157,26 @@ class TripNotificationWorker(
     companion object {
         private const val TAG = "TripNotificationWorker"
 
-        /** Notification channel ID for trip reminders. */
-        const val CHANNEL_ID = "trip_reminders"
-
-        /** Tag applied to all trip reminder notifications for targeted cancellation. */
-        private const val NOTIFICATION_TAG = "trip_reminder"
-
-        /** Unique name used with [WorkManager.enqueueUniquePeriodicWork]. */
-        const val WORK_NAME = "trip_notification_check"
-
         /** Number of days ahead of the trip start to start sending notifications. */
         private const val NOTIFY_DAYS_AHEAD = 7L
 
-        /**
-         * Creates the [CHANNEL_ID] notification channel.  Safe to call multiple times; Android
-         * ignores duplicate channel creation after the first.
-         */
-        fun createNotificationChannel(context: Context) {
-            val name = context.getString(R.string.notification_channel_name)
-            val description = context.getString(R.string.notification_channel_description)
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                name,
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                this.description = description
-            }
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.createNotificationChannel(channel)
-        }
+        private const val WORK_NAME = "trip_daily_update"
 
-        /**
-         * Enqueues a unique periodic [TripNotificationWorker] that runs once a day.
-         * Uses [ExistingPeriodicWorkPolicy.KEEP] so repeated calls are no-ops when
-         * the worker is already enqueued.
-         */
-        fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<TripNotificationWorker>(1, TimeUnit.DAYS)
-                .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+        /** Name of the once-a-day work that earlier versions of the app scheduled. */
+        private const val LEGACY_WORK_NAME = "trip_notification_check"
+
+        /** Sends the daily update now. Runs as work because refreshing a notice can take a while. */
+        fun enqueue(context: Context) {
+            WorkManager.getInstance(context).enqueueUniqueWork(
                 WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                request,
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<TripNotificationWorker>().build(),
             )
         }
 
-        /**
-         * Cancels the periodic notification worker and dismisses all visible trip reminder
-         * notifications (identified by [NOTIFICATION_TAG]) from the notification shade.
-         */
-        fun cancel(context: Context) {
-            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.activeNotifications
-                .filter { it.tag == NOTIFICATION_TAG }
-                .forEach { manager.cancel(it.tag, it.id) }
+        /** Removes the once-a-day work of earlier versions, which ran at no set time. */
+        fun cancelLegacySchedule(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(LEGACY_WORK_NAME)
         }
     }
 }

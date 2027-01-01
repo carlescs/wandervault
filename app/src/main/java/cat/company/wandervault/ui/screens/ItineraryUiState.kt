@@ -1,5 +1,6 @@
 package cat.company.wandervault.ui.screens
 
+import cat.company.wandervault.domain.model.Activity
 import cat.company.wandervault.domain.model.Destination
 import java.time.ZoneId
 
@@ -8,6 +9,7 @@ import java.time.ZoneId
  */
 data class ItineraryUiState(
     val destinations: List<Destination> = emptyList(),
+    val activities: List<Activity> = emptyList(),
     val isLoading: Boolean = true,
     val showAddDestinationDialog: Boolean = false,
     val newDestinationName: String = "",

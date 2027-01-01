@@ -1,6 +1,7 @@
 package cat.company.wandervault.ui.screens
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -105,13 +106,17 @@ fun SettingsScreen(
 
     // Sync toggle with runtime permission state each time the screen is shown.
     LaunchedEffect(Unit) {
-        viewModel.refreshNotificationPermission(context)
+        viewModel.onNotificationPermissionChecked(
+            granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
     }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        viewModel.onNotificationPermissionResult(context, granted)
+        viewModel.onNotificationsEnabledChange(granted)
     }
 
     SettingsContent(
@@ -125,7 +130,7 @@ fun SettingsScreen(
             if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
-                viewModel.onNotificationsEnabledChange(context, enabled)
+                viewModel.onNotificationsEnabledChange(enabled)
             }
         },
         modifier = modifier,

@@ -17,6 +17,7 @@ import cat.company.wandervault.ui.screens.DocumentChatScreen
 import cat.company.wandervault.ui.screens.DocumentInfoScreen
 import cat.company.wandervault.ui.screens.HomeScreen
 import cat.company.wandervault.ui.screens.LocationDetailScreen
+import cat.company.wandervault.ui.screens.SearchScreen
 import cat.company.wandervault.ui.screens.SettingsScreen
 import cat.company.wandervault.ui.screens.TransportDetailScreen
 import cat.company.wandervault.ui.screens.TripChatScreen
@@ -54,10 +55,20 @@ internal fun WanderVaultNavHost(
             CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
                 HomeScreen(
                     onTripClick = { tripId -> navController.navigate(AppRoutes.tripDetail(tripId)) },
+                    onSearchClick = { navController.navigate(AppRoutes.SEARCH) },
                     onSettingsClick = { navController.navigate(AppRoutes.SETTINGS) },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+        }
+
+        composable(AppRoutes.SEARCH) {
+            SearchScreen(
+                onNavigateUp = { navController.navigateUp() },
+                onTripClick = { tripId -> navController.navigate(AppRoutes.tripDetail(tripId)) },
+                onDocumentClick = { documentId -> navController.navigate(AppRoutes.documentInfo(documentId)) },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
 
         composable(

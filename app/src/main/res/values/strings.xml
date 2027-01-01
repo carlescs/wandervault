@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">WanderVault</string>
+    <string name="app_name" translatable="false">WanderVault</string>
 
     <!-- Home screen – trips list -->
     <string name="trips_empty_title">No trips yet</string>
@@ -14,7 +14,7 @@
     </plurals>
     <string name="trip_more_options">More options</string>
     <!-- Trip card: "<start date> – <end date> · <duration>" -->
-    <string name="trip_card_date_range">%1$s – %2$s · %3$s</string>
+    <string name="trip_card_date_range" translatable="false">%1$s – %2$s · %3$s</string>
     <plurals name="trip_card_duration_days">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
@@ -24,6 +24,14 @@
         <item quantity="one">In %d day</item>
         <item quantity="other">In %d days</item>
     </plurals>
+
+    <!-- Search screen -->
+    <string name="search_hint">Search trips and documents</string>
+    <string name="search_start_title">Find a trip or document</string>
+    <string name="search_start_message">Search by trip name, stop, document name or summary</string>
+    <string name="search_empty_title">Nothing found</string>
+    <string name="search_empty_message">No trip or document matches “%1$s”</string>
+    <string name="search_section_trips">Trips</string>
 
     <!-- Favorites filter -->
     <string name="favorites_empty_title">No favorites yet</string>
@@ -101,6 +109,12 @@
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Cancel</string>
 
+    <!-- Buttons next to a value, e.g. "Copy Confirmation No." -->
+    <string name="copy_value">Copy %1$s</string>
+    <string name="value_copied">Copied</string>
+    <string name="open_in_maps">Open in maps</string>
+    <string name="no_maps_app">No maps app is available</string>
+
     <!-- Trip image picker -->
     <string name="trip_image_pick">Pick background image</string>
     <string name="trip_image_remove">Remove image</string>
@@ -144,6 +158,7 @@
     <string name="calendar_previous_month">Previous month</string>
     <string name="calendar_next_month">Next month</string>
     <string name="calendar_stays_section_title">Stays</string>
+    <string name="calendar_events_section_title">Events</string>
     <string name="calendar_stay_open_details">Open details</string>
     <string name="calendar_today">Today</string>
 
@@ -248,6 +263,7 @@
     <string name="activities_save">Save</string>
     <string name="activities_cancel">Cancel</string>
     <string name="activities_delete">Delete activity</string>
+    <string name="activities_delete_dialog_title">Delete activity?</string>
     <string name="activities_edit">Edit activity</string>
     <string name="activity_title_label">Title</string>
     <string name="activity_description_label">Description</string>
@@ -270,6 +286,8 @@
     <string name="transport_detail_add_leg">Add leg</string>
     <string name="transport_detail_remove_leg">Remove leg</string>
     <string name="transport_detail_remove_leg_named">Remove leg at %s</string>
+    <string name="transport_detail_remove_leg_title">Remove leg?</string>
+    <string name="transport_detail_remove_leg_message">The leg ending here will be permanently removed, with its booking details.</string>
     <string name="transport_detail_move_leg_up">Move leg up</string>
     <string name="transport_detail_move_leg_down">Move leg down</string>
     <string name="transport_detail_set_default_leg">Set as default leg for timeline</string>
@@ -287,11 +305,11 @@
     <string name="transport_detail_leg_duration">Duration: %s</string>
     <string name="transport_detail_layover_duration">Layover: %s</string>
     <string name="editable_label_edit_action">Edit %s</string>
-    <string name="editable_label_not_set">—</string>
+    <string name="editable_label_not_set" translatable="false">—</string>
     <string name="editable_label_save">Save %s</string>
     <string name="editable_label_cancel">Cancel %s</string>
     <!-- Used in LocationDetailScreen when a destination has multiple transport legs: e.g. "Departure Transport 1" -->
-    <string name="transport_leg_label">%1$s %2$d</string>
+    <string name="transport_leg_label" translatable="false">%1$s %2$d</string>
     <!-- Pluralised leg count shown on the Details tab when there are multiple legs -->
     <plurals name="transport_detail_legs_count">
         <item quantity="one">%d leg</item>
@@ -458,6 +476,8 @@
     <string name="trip_chat_session_item">Chat from %1$s</string>
     <string name="trip_chat_new_chat">New chat</string>
     <string name="trip_chat_delete_chat">Delete selected chat</string>
+    <string name="trip_chat_delete_dialog_title">Delete chat?</string>
+    <string name="trip_chat_delete_dialog_message">All messages in this chat will be permanently deleted.</string>
     <string name="trip_chat_rename_chat">Rename selected chat</string>
     <string name="trip_chat_rename_dialog_title">Rename chat</string>
     <string name="trip_chat_rename_dialog_label">Chat name</string>
@@ -475,11 +495,11 @@
     <!-- Notification settings -->
     <string name="settings_section_notifications">Notifications</string>
     <string name="settings_notifications_label">Trip reminders</string>
-    <string name="settings_notifications_subtitle">Get notified as the date for a trip approaches</string>
+    <string name="settings_notifications_subtitle">A daily update around each trip, plus alerts before departures and hotel or flight check-in</string>
 
     <!-- Notification channel -->
     <string name="notification_channel_name">Trip Reminders</string>
-    <string name="notification_channel_description">Notifications about upcoming trips and next steps</string>
+    <string name="notification_channel_description">Notifications about upcoming trips, departures and check-ins</string>
 
     <!-- Notification content -->
     <string name="notification_trip_fallback_title">Upcoming Trip</string>
@@ -490,6 +510,14 @@
         <item quantity="other">Your trip starts in %d days</item>
     </plurals>
     <string name="notification_trip_in_progress">Your trip is in progress</string>
+
+    <!-- Departure and check-in alerts -->
+    <!-- "<origin> to <destination>", e.g. "Paris to Rome" -->
+    <string name="notification_journey">%1$s to %2$s</string>
+    <string name="notification_departure_time">Departure at %1$s</string>
+    <string name="notification_online_check_in_title">Online check-in may be open</string>
+    <string name="notification_hotel_title">Check in at %1$s</string>
+    <string name="notification_hotel_text">Tap to see your trip</string>
 
     <!-- Source document link chip (shown on transport legs, hotels, and AI description) -->
     <string name="source_document_label">Source: %s</string>

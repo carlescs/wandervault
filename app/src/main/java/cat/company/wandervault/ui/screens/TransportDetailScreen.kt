@@ -761,7 +761,7 @@ private fun LegTimelineStop(
  * [OutlinedTextField] so the user can edit it inline. Explicit Save (✓) and Cancel (✗) buttons
  * commit or discard the change.
  *
- * @param onRemove Called when the user taps the delete button.  Deletes the leg that ends at
+ * @param onRemove Called when the user confirms the delete button's dialog.  Deletes the leg that ends at
  *   this stop (i.e. the leg immediately before this stop in the timeline), which removes both
  *   the leg and this destination stop in one action.
  */
@@ -772,6 +772,19 @@ private fun IntermediateLegStop(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showRemoveDialog by rememberSaveable { mutableStateOf(false) }
+    if (showRemoveDialog) {
+        DestructiveConfirmationDialog(
+            title = stringResource(R.string.transport_detail_remove_leg_title),
+            message = stringResource(R.string.transport_detail_remove_leg_message),
+            confirmLabel = stringResource(R.string.itinerary_delete_destination_dialog_confirm),
+            onConfirm = {
+                showRemoveDialog = false
+                onRemove()
+            },
+            onDismiss = { showRemoveDialog = false },
+        )
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -800,7 +813,7 @@ private fun IntermediateLegStop(
         } else {
             stringResource(R.string.transport_detail_remove_leg)
         }
-        IconButton(onClick = onRemove) {
+        IconButton(onClick = { showRemoveDialog = true }) {
             Icon(
                 imageVector = Icons.Outlined.DeleteOutline,
                 contentDescription = removeDescription,
@@ -990,6 +1003,10 @@ private fun TransportLegSection(
                     onValueChange = onConfirmationNumberChange,
                     label = stringResource(R.string.transport_confirmation_label),
                     modifier = Modifier.fillMaxWidth(),
+                    trailingAction = copyAction(
+                        label = stringResource(R.string.transport_confirmation_label),
+                        value = leg.confirmationNumber,
+                    ),
                 )
 
                 leg.sourceDocumentId?.let { sourceDocumentId ->
@@ -1017,6 +1034,7 @@ private fun TransportLegSection(
  * @param onValueChange Called with the updated text when the user confirms the edit.
  * @param label The short descriptive label shown above the value in read-only mode and as the
  *   floating label in edit mode.
+ * @param trailingAction Optional button shown next to the value, outside edit mode.
  */
 @Composable
 internal fun EditableLabel(
@@ -1024,6 +1042,7 @@ internal fun EditableLabel(
     onValueChange: (String) -> Unit,
     label: String,
     modifier: Modifier = Modifier,
+    trailingAction: (@Composable () -> Unit)? = null,
 ) {
     var isEditing by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf("") }
@@ -1075,44 +1094,52 @@ internal fun EditableLabel(
             }
         }
     } else {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = modifier
-                .defaultMinSize(minHeight = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = editActionLabel) {
-                    draft = value
-                    isEditing = true
+        Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clickable(role = Role.Button, onClickLabel = editActionLabel) {
+                        draft = value
+                        isEditing = true
+                    }
+                    .padding(vertical = 4.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = value.ifBlank { notSetPlaceholder },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (value.isBlank()) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    )
                 }
-                .padding(vertical = 4.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = value.ifBlank { notSetPlaceholder },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (value.isBlank()) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
+                // Visual hint that the field is tappable; the click label already announces it.
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .size(18.dp),
                 )
             }
-            // Visual hint that the field is tappable; the click label already announces it.
-            Icon(
-                imageVector = Icons.Outlined.Edit,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(18.dp),
-            )
+            trailingAction?.invoke()
         }
     }
 }
+
+/** A [CopyValueButton] for [EditableLabel], or `null` when there is nothing to copy. */
+internal fun copyAction(label: String, value: String): (@Composable () -> Unit)? =
+    if (value.isBlank()) null else ({ CopyValueButton(label = label, value = value) })
 
 @Composable
 private fun TransportDetailOption(

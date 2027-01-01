@@ -19,11 +19,13 @@ An Android travel planning app powered by ML Kit and Gemini Nano that helps you 
 - **AI Auto-Organize** – Gemini Nano suggests a folder structure for a trip's documents and moves them automatically.
 - **AI Trip Descriptions** – Gemini Nano generates short, engaging trip summaries based on your itinerary, with no internet connection required.
 - **AI What's Next** – Gemini Nano produces a concise "what's next" notice for the current moment in an active trip.
-- **Calendar View** – Switch the itinerary to a monthly calendar.
+- **Calendar View** – Switch the itinerary to a monthly calendar with stays, arrivals, departures and activities.
+- **Search** – Find trips and documents by trip name, stop, document name or summary, archived trips included.
 - **Share-to-App** – Share a document directly from any app to WanderVault; it is saved to the trip you choose, or to a new one, and analysed automatically.
 - **Favourites** – Mark trips as favourites and filter the home list to show only them.
 - **Archive** – Archive completed trips to keep the main list tidy while retaining all data; a filter on the home list shows them.
-- **Notifications** – Daily trip reminders delivered via WorkManager.
+- **Notifications** – A daily update at 9:00 around each trip, plus alerts before departures, when online flight check-in usually opens, and on arrival at a hotel.
+- **Languages** – English and Spanish.
 - **Settings** – Toggle trip-reminder notifications and manage app preferences.
 - **Backup & Restore** – Export and import the full database for safe storage.
 - **Adaptive Layout** – Material 3 UI scales to phones and tablets.
