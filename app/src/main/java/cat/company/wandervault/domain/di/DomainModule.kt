@@ -20,7 +20,7 @@ import cat.company.wandervault.domain.usecase.DeleteDestinationUseCase
 import cat.company.wandervault.domain.usecase.DeleteDocumentUseCase
 import cat.company.wandervault.domain.usecase.DeleteFolderUseCase
 import cat.company.wandervault.domain.usecase.DeleteHotelUseCase
-import cat.company.wandervault.domain.usecase.DeleteImageUseCase
+import cat.company.wandervault.domain.usecase.EditTripUseCase
 import cat.company.wandervault.domain.usecase.DeleteTransportLegUseCase
 import cat.company.wandervault.domain.usecase.DeleteTransportUseCase
 import cat.company.wandervault.domain.usecase.DeleteTripUseCase
@@ -67,7 +67,6 @@ import cat.company.wandervault.domain.usecase.UpdateDestinationUseCase
 import cat.company.wandervault.domain.usecase.UpdateDocumentUseCase
 import cat.company.wandervault.domain.usecase.UpdateFolderUseCase
 import cat.company.wandervault.domain.usecase.UpdateTransportLegUseCase
-import cat.company.wandervault.domain.usecase.UpdateTripUseCase
 import cat.company.wandervault.domain.usecase.UnarchiveTripUseCase
 import org.koin.dsl.module
 
@@ -80,7 +79,7 @@ val domainModule = module {
     factory { ArchiveTripUseCase(get()) }
     factory { UnarchiveTripUseCase(get()) }
     factory { SaveTripUseCase(get()) }
-    factory { UpdateTripUseCase(get()) }
+    factory { EditTripUseCase(get(), get()) }
     factory { GenerateTripDescriptionUseCase(get()) }
     factory { SaveTripDescriptionUseCase(get()) }
     factory { GenerateWhatsNextUseCase(get()) }
@@ -100,7 +99,6 @@ val domainModule = module {
     factory { DeleteTransportUseCase(get()) }
     factory { DeleteTripUseCase(get(), get(), get()) }
     factory { CopyImageToInternalStorageUseCase(get()) }
-    factory { DeleteImageUseCase(get()) }
     factory { CreateBackupUseCase(get()) }
     factory { RestoreBackupUseCase(get()) }
     factory { GetHotelForDestinationUseCase(get()) }

@@ -1,19 +1,16 @@
 <resources>
     <string name="app_name">WanderVault</string>
 
-    <!-- Bottom navigation labels -->
-    <string name="nav_home">Home</string>
-    <string name="nav_favorites">Favorites</string>
-    <string name="nav_archive">Archive</string>
-    <string name="nav_profile">Profile</string>
-
     <!-- Home screen – trips list -->
     <string name="trips_empty_title">No trips yet</string>
     <string name="trips_empty_subtitle">Tap “New Trip” to start planning your next adventure</string>
+    <string name="home_filter_all">All</string>
+    <string name="home_filter_favorites">Favorites</string>
+    <string name="home_filter_archived">Archived</string>
     <string name="home_title">Your trips</string>
     <plurals name="home_trip_count">
-        <item quantity="one">%d trip planned</item>
-        <item quantity="other">%d trips planned</item>
+        <item quantity="one">%d trip</item>
+        <item quantity="other">%d trips</item>
     </plurals>
     <string name="trip_more_options">More options</string>
     <!-- Trip card: "<start date> – <end date> · <duration>" -->
@@ -28,15 +25,13 @@
         <item quantity="other">In %d days</item>
     </plurals>
 
-    <!-- Favorites screen -->
-    <string name="favorites_title">Favorite Trips</string>
+    <!-- Favorites filter -->
     <string name="favorites_empty_title">No favorites yet</string>
     <string name="favorites_empty">Tap the heart on any trip to keep it close at hand</string>
     <string name="trip_add_favorite">Add to favorites</string>
     <string name="trip_remove_favorite">Remove from favorites</string>
 
-    <!-- Archive screen -->
-    <string name="archive_title">Archived Trips</string>
+    <!-- Archived filter -->
     <string name="archive_empty_title">Nothing archived</string>
     <string name="archive_empty">Swipe a trip or use its menu to archive it once you\'re back home</string>
     <string name="archive_trip_content_desc">Archive trip</string>
@@ -44,11 +39,6 @@
     <string name="trip_archived_snackbar">Trip archived</string>
     <string name="trip_unarchived_snackbar">Trip unarchived</string>
     <string name="undo">Undo</string>
-
-    <!-- Profile screen -->
-    <string name="profile_title">My Profile</string>
-    <string name="profile_subtitle">Manage your account and preferences</string>
-    <string name="profile_settings_desc">Settings</string>
 
     <!-- Settings screen -->
     <string name="settings_title">Settings</string>
@@ -85,12 +75,6 @@
     <string name="data_admin_restart">Restart App</string>
     <string name="data_admin_dismiss">Dismiss</string>
 
-    <!-- Navigation content descriptions (accessibility) -->
-    <string name="nav_home_desc">Home</string>
-    <string name="nav_favorites_desc">Favorites</string>
-    <string name="nav_archive_desc">Archive</string>
-    <string name="nav_profile_desc">Profile</string>
-
     <!-- Add Trip dialog -->
     <string name="add_trip_content_desc">Add trip</string>
     <string name="add_trip_title">New Trip</string>
@@ -126,9 +110,10 @@
     <string name="trip_detail_navigate_up">Navigate up</string>
     <string name="trip_detail_title">Trip Details</string>
     <string name="trip_detail_tab_details">Details</string>
-    <string name="trip_detail_tab_chat">Chat</string>
     <string name="trip_detail_tab_itinerary">Itinerary</string>
-    <string name="trip_detail_tab_calendar">Calendar</string>
+    <string name="itinerary_view_list">List</string>
+    <string name="itinerary_view_calendar">Calendar</string>
+    <string name="trip_detail_open_chat">Ask about this trip</string>
     <string name="trip_detail_tab_documents">Documents</string>
     <string name="trip_detail_loading">Loading trip…</string>
     <string name="trip_detail_error">Could not load trip details.</string>
@@ -353,7 +338,8 @@
     <!-- Share-to-WanderVault flow -->
     <string name="share_title">Attach to Trip</string>
     <string name="share_select_trip_label">Select a trip to attach "%s" to:</string>
-    <string name="share_no_trips">No trips found. Create a trip first.</string>
+    <string name="share_new_trip_label">Name a new trip to attach “%s” to:</string>
+    <string name="share_create_trip">Create and attach</string>
     <string name="share_processing">Analysing document…</string>
     <string name="share_document_name_fallback">Shared document</string>
     <string name="share_flight_selection_title">Apply flight info</string>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -23,17 +24,23 @@ import androidx.compose.material.icons.outlined.LocalActivity
 import androidx.compose.material.icons.outlined.Luggage
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,18 +54,18 @@ import cat.company.wandervault.domain.model.TransportLeg
 import cat.company.wandervault.domain.model.TransportType
 import cat.company.wandervault.domain.model.Trip
 import cat.company.wandervault.ui.theme.WanderVaultTheme
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * Overlay dialog that handles sharing a document into WanderVault.
  *
  * The dialog walks the user through:
- * 1. Selecting which trip to attach the document to.
+ * 1. Selecting which trip to attach the document to, or creating a new one.
  * 2. (Automatic) Copying and analysing the document with ML Kit.
  * 3. (Optional) Resolving ambiguity when ML Kit finds structured info but cannot determine
  *    the exact itinerary element (flight leg or hotel) to update.
@@ -134,6 +141,7 @@ private fun ShareScreenContent(shareIntent: Intent, sharedUri: String, onDismiss
                 documentName = state.documentName,
                 trips = state.trips,
                 onTripSelected = { trip -> viewModel.onTripSelected(trip.id) },
+                onCreateTrip = viewModel::onCreateTrip,
                 onDismiss = onDismiss,
             )
         }
@@ -254,25 +262,43 @@ private fun ShareLoadingDialog(onDismiss: () -> Unit) {
     )
 }
 
+/**
+ * Lets the user pick a trip for the document or name a new one. With no trips to pick from, it
+ * opens directly on the name field.
+ */
 @Composable
 private fun ShareTripSelectionDialog(
     documentName: String,
     trips: List<Trip>,
     onTripSelected: (Trip) -> Unit,
+    onCreateTrip: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var newTripRequested by rememberSaveable { mutableStateOf(false) }
+    var newTripTitle by rememberSaveable { mutableStateOf("") }
+    val isCreating = newTripRequested || trips.isEmpty()
+
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { DialogIcon(Icons.Outlined.FileDownload) },
         title = { Text(stringResource(R.string.share_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                DialogSupportingText(text = stringResource(R.string.share_select_trip_label, documentName))
-                if (trips.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.share_no_trips),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                DialogSupportingText(
+                    text = stringResource(
+                        if (isCreating) R.string.share_new_trip_label else R.string.share_select_trip_label,
+                        documentName,
+                    ),
+                )
+                if (isCreating) {
+                    OutlinedTextField(
+                        value = newTripTitle,
+                        onValueChange = { newTripTitle = it },
+                        label = { Text(stringResource(R.string.add_trip_name_label)) },
+                        leadingIcon = { Icon(Icons.Outlined.Luggage, contentDescription = null) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
                     LazyColumn(
@@ -289,7 +315,17 @@ private fun ShareTripSelectionDialog(
                 }
             }
         },
-        confirmButton = {},
+        confirmButton = {
+            if (isCreating) {
+                TextButton(onClick = { onCreateTrip(newTripTitle) }, enabled = newTripTitle.isNotBlank()) {
+                    Text(stringResource(R.string.share_create_trip))
+                }
+            } else {
+                TextButton(onClick = { newTripRequested = true }) {
+                    Text(stringResource(R.string.add_trip_title))
+                }
+            }
+        },
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.dialog_cancel))
@@ -657,6 +693,7 @@ private fun ShareTripSelectionDialogPreview() {
                 Trip(id = 3, title = "Weekend in Paris"),
             ),
             onTripSelected = {},
+            onCreateTrip = {},
             onDismiss = {},
         )
     }

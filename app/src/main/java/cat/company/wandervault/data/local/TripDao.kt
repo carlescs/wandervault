@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface TripDao {
     @Insert
-    suspend fun insert(trip: TripEntity)
+    suspend fun insert(trip: TripEntity): Long
 
     @Update
     suspend fun update(trip: TripEntity)

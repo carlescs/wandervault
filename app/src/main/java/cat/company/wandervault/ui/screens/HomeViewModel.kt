@@ -4,30 +4,40 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.company.wandervault.domain.model.Trip
-import cat.company.wandervault.domain.usecase.CopyImageToInternalStorageUseCase
-import cat.company.wandervault.domain.usecase.DeleteImageUseCase
-import cat.company.wandervault.domain.usecase.DeleteTripUseCase
 import cat.company.wandervault.domain.usecase.ArchiveTripUseCase
+import cat.company.wandervault.domain.usecase.CopyImageToInternalStorageUseCase
+import cat.company.wandervault.domain.usecase.DeleteTripUseCase
+import cat.company.wandervault.domain.usecase.EditTripUseCase
+import cat.company.wandervault.domain.usecase.GetArchivedTripsUseCase
+import cat.company.wandervault.domain.usecase.GetFavoriteTripsUseCase
 import cat.company.wandervault.domain.usecase.GetTripsUseCase
 import cat.company.wandervault.domain.usecase.SaveTripUseCase
 import cat.company.wandervault.domain.usecase.ToggleFavoriteTripUseCase
 import cat.company.wandervault.domain.usecase.UnarchiveTripUseCase
-import cat.company.wandervault.domain.usecase.UpdateTripUseCase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * ViewModel for the home screen: lists trips for the selected [TripFilter] and handles creating,
+ * editing, archiving, favoriting and deleting them.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
     private val getTrips: GetTripsUseCase,
+    private val getFavoriteTrips: GetFavoriteTripsUseCase,
+    private val getArchivedTrips: GetArchivedTripsUseCase,
     private val saveTrip: SaveTripUseCase,
-    private val updateTrip: UpdateTripUseCase,
+    private val editTrip: EditTripUseCase,
     private val copyImage: CopyImageToInternalStorageUseCase,
-    private val deleteImage: DeleteImageUseCase,
     private val deleteTrip: DeleteTripUseCase,
     private val toggleFavorite: ToggleFavoriteTripUseCase,
     private val archiveTrip: ArchiveTripUseCase,
@@ -37,15 +47,35 @@ class HomeViewModel(
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    private val _archiveUndoEvents = Channel<Trip>(Channel.UNLIMITED)
-    val archiveUndoEvents: Flow<Trip> = _archiveUndoEvents.receiveAsFlow()
+    private val _archiveUndoEvents = Channel<ArchiveChange>(Channel.UNLIMITED)
+    val archiveUndoEvents: Flow<ArchiveChange> = _archiveUndoEvents.receiveAsFlow()
+
+    private val _tripCreatedEvents = Channel<Int>(Channel.UNLIMITED)
+
+    /** Emits the ID of each newly created trip, so the screen can open it. */
+    val tripCreatedEvents: Flow<Int> = _tripCreatedEvents.receiveAsFlow()
+
+    private val selectedFilter = MutableStateFlow(TripFilter.ALL)
 
     init {
         viewModelScope.launch {
-            getTrips().collect { trips ->
-                _uiState.update { it.copy(trips = trips) }
-            }
+            selectedFilter
+                // The filter is emitted together with its trips so the two never disagree.
+                .flatMapLatest { filter -> tripsFor(filter).map { trips -> filter to trips } }
+                .collect { (filter, trips) ->
+                    _uiState.update { it.copy(filter = filter, trips = trips, isLoading = false) }
+                }
         }
+    }
+
+    private fun tripsFor(filter: TripFilter): Flow<List<Trip>> = when (filter) {
+        TripFilter.ALL -> getTrips()
+        TripFilter.FAVORITES -> getFavoriteTrips()
+        TripFilter.ARCHIVED -> getArchivedTrips()
+    }
+
+    fun onFilterChange(filter: TripFilter) {
+        selectedFilter.value = filter
     }
 
     fun onAddTripClick() {
@@ -79,8 +109,10 @@ class HomeViewModel(
         val state = _uiState.value
         if (!state.isAddTripFormValid) return
 
+        // Close the dialog first so a second tap on Save can't create the trip twice.
+        onDismissAddTripDialog()
         viewModelScope.launch {
-            saveTrip(
+            val tripId = saveTrip(
                 Trip(
                     id = 0,
                     title = state.addTripTitle,
@@ -88,68 +120,29 @@ class HomeViewModel(
                     defaultTimezone = state.addTripTimezone,
                 ),
             )
-            onDismissAddTripDialog()
+            // Show the full list on return, since the new trip isn't a favorite or archived.
+            onFilterChange(TripFilter.ALL)
+            _tripCreatedEvents.send(tripId)
         }
     }
 
     fun onEditTripClick(trip: Trip) {
-        _uiState.update {
-            it.copy(
-                showEditTripDialog = true,
-                editTripId = trip.id,
-                editTripTitle = trip.title,
-                editTripImageUri = trip.imageUri,
-                editTripOriginalImageUri = trip.imageUri,
-                editTripTimezone = trip.defaultTimezone,
-            )
-        }
+        _uiState.update { it.copy(editForm = TripEditForm(trip)) }
+    }
+
+    fun onEditFormChange(form: TripEditForm) {
+        _uiState.update { it.copy(editForm = form) }
     }
 
     fun onDismissEditTripDialog() {
-        _uiState.update {
-            it.copy(
-                showEditTripDialog = false,
-                editTripId = null,
-                editTripTitle = "",
-                editTripImageUri = null,
-                editTripOriginalImageUri = null,
-                editTripTimezone = null,
-            )
-        }
-    }
-
-    fun onEditTripTitleChange(title: String) {
-        _uiState.update { it.copy(editTripTitle = title) }
-    }
-
-    fun onEditTripImageUriChange(uri: String?) {
-        _uiState.update { it.copy(editTripImageUri = uri) }
-    }
-
-    fun onEditTripTimezoneChange(timezone: String?) {
-        _uiState.update { it.copy(editTripTimezone = timezone) }
+        _uiState.update { it.copy(editForm = null) }
     }
 
     fun onUpdateTrip() {
-        val state = _uiState.value
-        if (!state.isEditTripFormValid) return
-        val id = state.editTripId ?: return
-        val existingTrip = state.trips.find { it.id == id } ?: return
-
+        val form = _uiState.value.editForm?.takeIf { it.isValid } ?: return
+        onDismissEditTripDialog()
         viewModelScope.launch {
-            val newImageUri = persistImageUri(state.editTripImageUri)
-            val oldImageUri = state.editTripOriginalImageUri
-            if (oldImageUri != null && oldImageUri.startsWith("file://") && oldImageUri != newImageUri) {
-                deleteImage(oldImageUri)
-            }
-            updateTrip(
-                existingTrip.copy(
-                    title = state.editTripTitle,
-                    imageUri = newImageUri,
-                    defaultTimezone = state.editTripTimezone,
-                ),
-            )
-            onDismissEditTripDialog()
+            editTrip(form.tripId, form.title, form.imageUri, form.timezone)
         }
     }
 
@@ -183,22 +176,29 @@ class HomeViewModel(
         }
     }
 
-    fun onArchiveTrip(trip: Trip) {
+    /** Archives [trip], or unarchives it if it is already archived. */
+    fun onToggleArchived(trip: Trip) {
         viewModelScope.launch {
-            archiveTrip(trip.id)
-            _archiveUndoEvents.send(trip)
+            val change = ArchiveChange(trip.id, isArchived = !trip.isArchived)
+            setArchived(change.tripId, change.isArchived)
+            _archiveUndoEvents.send(change)
         }
     }
 
-    fun onUndoArchive(trip: Trip) {
+    fun onUndoArchiveChange(change: ArchiveChange) {
         viewModelScope.launch {
-            unarchiveTrip(trip.id)
+            setArchived(change.tripId, !change.isArchived)
         }
+    }
+
+    private suspend fun setArchived(tripId: Int, isArchived: Boolean) {
+        if (isArchived) archiveTrip(tripId) else unarchiveTrip(tripId)
     }
 
     override fun onCleared() {
         super.onCleared()
         _archiveUndoEvents.close()
+        _tripCreatedEvents.close()
     }
 
     companion object {

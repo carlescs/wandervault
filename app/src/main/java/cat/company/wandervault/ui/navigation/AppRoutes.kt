@@ -3,10 +3,8 @@ package cat.company.wandervault.ui.navigation
 /** Route patterns and route-builder helpers for the WanderVault [NavHost][androidx.navigation.compose.NavHost]. */
 internal object AppRoutes {
     const val HOME = "home"
-    const val FAVORITES = "favorites"
-    const val ARCHIVE = "archive"
-    const val PROFILE = "profile"
     const val TRIP_DETAIL = "trip_detail/{tripId}"
+    const val TRIP_CHAT = "trip_chat/{tripId}"
     const val LOCATION_DETAIL = "location_detail/{destinationId}"
     const val TRANSPORT_DETAIL = "transport_detail/{destinationId}"
     const val DOCUMENT_INFO = "document_info/{documentId}"
@@ -16,6 +14,9 @@ internal object AppRoutes {
 
     /** Returns the navigable route for a specific trip detail screen. */
     fun tripDetail(tripId: Int) = "trip_detail/$tripId"
+
+    /** Returns the navigable route for the AI chat about a specific trip. */
+    fun tripChat(tripId: Int) = "trip_chat/$tripId"
 
     /** Returns the navigable route for a specific location detail screen. */
     fun locationDetail(destinationId: Int) = "location_detail/$destinationId"

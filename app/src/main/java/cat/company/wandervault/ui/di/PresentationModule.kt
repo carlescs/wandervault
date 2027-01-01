@@ -1,10 +1,8 @@
 package cat.company.wandervault.ui.di
 
-import cat.company.wandervault.ui.screens.ArchiveViewModel
 import cat.company.wandervault.ui.screens.DataAdminViewModel
 import cat.company.wandervault.ui.screens.DocumentChatViewModel
 import cat.company.wandervault.ui.screens.DocumentInfoViewModel
-import cat.company.wandervault.ui.screens.FavoritesViewModel
 import cat.company.wandervault.ui.screens.HomeViewModel
 import cat.company.wandervault.ui.screens.ItineraryViewModel
 import cat.company.wandervault.ui.screens.LocationDetailViewModel
@@ -22,10 +20,11 @@ val presentationModule = module {
     viewModel {
         HomeViewModel(
             getTrips = get(),
+            getFavoriteTrips = get(),
+            getArchivedTrips = get(),
             saveTrip = get(),
-            updateTrip = get(),
+            editTrip = get(),
             copyImage = get(),
-            deleteImage = get(),
             deleteTrip = get(),
             toggleFavorite = get(),
             archiveTrip = get(),
@@ -33,7 +32,6 @@ val presentationModule = module {
         )
     }
     viewModel { SettingsViewModel(get(), get()) }
-    viewModel { ArchiveViewModel(get(), get(), get()) }
     viewModel { params ->
         TripChatViewModel(
             tripId = params.get(),
@@ -63,6 +61,11 @@ val presentationModule = module {
             saveTripWhatsNextUseCase = get(),
             getActivitiesForTripUseCase = get(),
             getDocumentById = get(),
+            editTrip = get(),
+            toggleFavorite = get(),
+            archiveTrip = get(),
+            unarchiveTrip = get(),
+            deleteTrip = get(),
         )
     }
     viewModel { params ->
@@ -112,7 +115,6 @@ val presentationModule = module {
         )
     }
     viewModel { DataAdminViewModel(androidApplication(), get(), get()) }
-    viewModel { FavoritesViewModel(get(), get()) }
     viewModel { params ->
         DocumentChatViewModel(
             documentId = params.get(),
@@ -181,6 +183,7 @@ val presentationModule = module {
             saveTransportLeg = get(),
             updateTransportLeg = get(),
             updateDestination = get(),
+            saveTrip = get(),
         )
     }
 }

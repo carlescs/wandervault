@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -38,15 +39,18 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +66,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,22 +77,25 @@ import cat.company.wandervault.ui.theme.WanderVaultTheme
 import cat.company.wandervault.ui.util.TextToSpeechState
 import cat.company.wandervault.ui.util.formatBytes
 import cat.company.wandervault.ui.util.rememberTextToSpeech
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
- * Trip chat tab entry point.
+ * AI chat about a trip, opened from the trip's top bar.
+ *
+ * @param onNavigateUp Called when the user taps the back/up button.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TripChatTabContent(
+fun TripChatScreen(
     tripId: Int,
-    innerPadding: PaddingValues,
+    onNavigateUp: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TripChatViewModel = koinViewModel(
         key = "TripChatViewModel:$tripId",
@@ -96,19 +104,43 @@ fun TripChatTabContent(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val suggestNameState by viewModel.suggestNameState.collectAsStateWithLifecycle()
-    TripChatContent(
-        uiState = uiState,
-        innerPadding = innerPadding,
-        onSendMessage = viewModel::sendMessage,
-        onSelectChatSession = viewModel::selectChatSession,
-        onCreateNewChat = viewModel::createNewChat,
-        onDeleteChatSession = viewModel::deleteChatSession,
-        onRenameChatSession = viewModel::renameChatSession,
-        onRequestSuggestName = viewModel::suggestChatSessionName,
-        onClearSuggestName = viewModel::clearSuggestNameState,
-        suggestNameState = suggestNameState,
+    Scaffold(
         modifier = modifier,
-    )
+        contentWindowInsets = WindowInsets(0),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = (uiState as? TripChatUiState.Success)?.trip?.title
+                            ?: stringResource(R.string.trip_detail_open_chat),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.trip_detail_navigate_up),
+                        )
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        TripChatContent(
+            uiState = uiState,
+            innerPadding = innerPadding,
+            onSendMessage = viewModel::sendMessage,
+            onSelectChatSession = viewModel::selectChatSession,
+            onCreateNewChat = viewModel::createNewChat,
+            onDeleteChatSession = viewModel::deleteChatSession,
+            onRenameChatSession = viewModel::renameChatSession,
+            onRequestSuggestName = viewModel::suggestChatSessionName,
+            onClearSuggestName = viewModel::clearSuggestNameState,
+            suggestNameState = suggestNameState,
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

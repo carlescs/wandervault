@@ -17,17 +17,30 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Flight
+import androidx.compose.material.icons.outlined.Unarchive
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -58,7 +71,7 @@ import java.time.temporal.ChronoUnit
 private val TripCoverHeight = 176.dp
 
 /**
- * Photo-led card used to present a [Trip] in the Home, Favorites and Archive lists.
+ * Photo-led card used to present a [Trip] in the Home list.
  *
  * The trip's cover image fills the card, with the title and dates overlaid on a gradient scrim.
  * Trips without a cover image get a branded gradient placeholder instead, so every card has the
@@ -315,6 +328,76 @@ internal fun EmptyState(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** Heart button that shows and toggles whether a trip is a favorite. */
+@Composable
+internal fun TripFavoriteButton(isFavorite: Boolean, onClick: () -> Unit, tint: Color = LocalContentColor.current) {
+    IconButton(onClick = onClick) {
+        Icon(
+            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+            contentDescription = stringResource(if (isFavorite) R.string.trip_remove_favorite else R.string.trip_add_favorite),
+            tint = tint,
+        )
+    }
+}
+
+/** Overflow button with the edit, archive or unarchive, and delete actions for a trip. */
+@Composable
+internal fun TripActionsMenu(
+    isArchived: Boolean,
+    onEditClick: () -> Unit,
+    onArchiveClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    tint: Color = LocalContentColor.current,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.trip_more_options),
+                tint = tint,
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.edit_trip_content_desc)) },
+                leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onEditClick()
+                },
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(
+                            if (isArchived) R.string.unarchive_trip_content_desc else R.string.archive_trip_content_desc,
+                        ),
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        if (isArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                        contentDescription = null,
+                    )
+                },
+                onClick = {
+                    expanded = false
+                    onArchiveClick()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.delete_trip_content_desc), color = MaterialTheme.colorScheme.error) },
+                leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                onClick = {
+                    expanded = false
+                    onDeleteClick()
+                },
+            )
+        }
     }
 }
 
