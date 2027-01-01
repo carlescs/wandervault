@@ -72,10 +72,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
-    androidResources {
-        // Lists the translated languages in the system's per-app language settings (Android 13+).
-        generateLocaleConfig = true
-    }
     buildFeatures {
         compose = true
         buildConfig = true

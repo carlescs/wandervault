@@ -25,7 +25,7 @@ An Android travel planning app powered by ML Kit and Gemini Nano that helps you 
 - **Favourites** – Mark trips as favourites and filter the home list to show only them.
 - **Archive** – Archive completed trips to keep the main list tidy while retaining all data; a filter on the home list shows them.
 - **Notifications** – A daily update at 9:00 around each trip, plus alerts before departures, when online flight check-in usually opens, and on arrival at a hotel.
-- **Languages** – English and Spanish.
+- **Languages** – The app is written in English; Play Console translates it from `values/strings.xml`.
 - **Settings** – Toggle trip-reminder notifications and manage app preferences.
 - **Backup & Restore** – Export and import the full database for safe storage.
 - **Adaptive Layout** – Material 3 UI scales to phones and tablets.
