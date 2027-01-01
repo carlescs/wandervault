@@ -6,6 +6,7 @@ import cat.company.wandervault.ui.screens.DocumentInfoViewModel
 import cat.company.wandervault.ui.screens.HomeViewModel
 import cat.company.wandervault.ui.screens.ItineraryViewModel
 import cat.company.wandervault.ui.screens.LocationDetailViewModel
+import cat.company.wandervault.ui.screens.SearchViewModel
 import cat.company.wandervault.ui.screens.SettingsViewModel
 import cat.company.wandervault.ui.screens.ShareViewModel
 import cat.company.wandervault.ui.screens.TransportDetailViewModel
@@ -31,7 +32,8 @@ val presentationModule = module {
             unarchiveTrip = get(),
         )
     }
-    viewModel { SettingsViewModel(get(), get()) }
+    viewModel { SearchViewModel(get()) }
+    viewModel { SettingsViewModel(get(), get(), get()) }
     viewModel { params ->
         TripChatViewModel(
             tripId = params.get(),
@@ -77,6 +79,7 @@ val presentationModule = module {
             deleteDestination = get(),
             deleteTransport = get(),
             getDefaultZoneId = get(),
+            getActivitiesForTrip = get(),
         )
     }
     viewModel {

@@ -159,14 +159,15 @@ jobs:
             -PversionCode=${{ steps.play_version.outputs.next_version_code }} \
             -PversionName=${{ steps.bump_version.outputs.new_version }}
 
-      - name: Upload to Play Store Internal Track
+      # A draft, so Play Console can translate the app before someone reviews and publishes it there.
+      - name: Upload draft to Play Store Internal Track
         uses: r0adkll/upload-google-play@v1.1.3
         with:
           serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT_JSON }}
           packageName: cat.company.wandervault
           releaseFiles: app/build/outputs/bundle/release/*.aab
           track: internal
-          status: completed
+          status: draft
 
       - name: Push release tag
         if: success()

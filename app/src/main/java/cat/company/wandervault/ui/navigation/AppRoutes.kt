@@ -3,6 +3,7 @@ package cat.company.wandervault.ui.navigation
 /** Route patterns and route-builder helpers for the WanderVault [NavHost][androidx.navigation.compose.NavHost]. */
 internal object AppRoutes {
     const val HOME = "home"
+    const val SEARCH = "search"
     const val TRIP_DETAIL = "trip_detail/{tripId}"
     const val TRIP_CHAT = "trip_chat/{tripId}"
     const val LOCATION_DETAIL = "location_detail/{destinationId}"

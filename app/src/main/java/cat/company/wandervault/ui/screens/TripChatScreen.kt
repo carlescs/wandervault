@@ -363,6 +363,20 @@ private fun TripChatHistoryBar(
         )
     }
 
+    var pendingDeleteId by rememberSaveable { mutableStateOf<Int?>(null) }
+    pendingDeleteId?.let { sessionId ->
+        DestructiveConfirmationDialog(
+            title = stringResource(R.string.trip_chat_delete_dialog_title),
+            message = stringResource(R.string.trip_chat_delete_dialog_message),
+            confirmLabel = stringResource(R.string.home_delete_trip_dialog_confirm),
+            onConfirm = {
+                pendingDeleteId = null
+                onDeleteChatSession(sessionId)
+            },
+            onDismiss = { pendingDeleteId = null },
+        )
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -425,9 +439,7 @@ private fun TripChatHistoryBar(
             )
         }
         IconButton(
-            onClick = {
-                uiState.selectedChatSessionId?.let(onDeleteChatSession)
-            },
+            onClick = { pendingDeleteId = uiState.selectedChatSessionId },
             enabled = uiState.selectedChatSessionId != null && !uiState.isThinking,
             colors = IconButtonDefaults.iconButtonColors(
                 contentColor = MaterialTheme.colorScheme.error,

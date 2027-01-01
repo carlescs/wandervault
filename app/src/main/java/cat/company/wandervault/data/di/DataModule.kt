@@ -6,6 +6,7 @@ import cat.company.wandervault.data.mlkit.DocumentSummaryRepositoryImpl
 import cat.company.wandervault.data.mlkit.TextRecognitionRepositoryImpl
 import cat.company.wandervault.data.mlkit.TranslationRepositoryImpl
 import cat.company.wandervault.data.mlkit.TripDescriptionRepositoryImpl
+import cat.company.wandervault.data.notification.AlarmTripReminderScheduler
 import cat.company.wandervault.data.repository.ActivityRepositoryImpl
 import cat.company.wandervault.data.repository.AppPreferencesRepositoryImpl
 import cat.company.wandervault.data.repository.BackupRepositoryImpl
@@ -29,8 +30,10 @@ import cat.company.wandervault.domain.repository.TranslationRepository
 import cat.company.wandervault.domain.repository.TripChatRepository
 import cat.company.wandervault.domain.repository.TripDescriptionRepository
 import cat.company.wandervault.domain.repository.TripDocumentRepository
+import cat.company.wandervault.domain.repository.TripReminderScheduler
 import cat.company.wandervault.domain.repository.TripRepository
 import org.koin.android.ext.koin.androidContext
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val dataModule = module {
@@ -90,4 +93,13 @@ val dataModule = module {
     single<TextRecognitionRepository> { TextRecognitionRepositoryImpl(androidContext()) }
     single<BackupRepository> { BackupRepositoryImpl(androidContext(), get()) }
     single<AppPreferencesRepository> { AppPreferencesRepositoryImpl(androidContext()) }
+    single {
+        AlarmTripReminderScheduler(
+            context = androidContext(),
+            preferences = get(),
+            tripRepository = get(),
+            destinationRepository = get(),
+            hotelRepository = get(),
+        )
+    } bind TripReminderScheduler::class
 }

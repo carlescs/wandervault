@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +25,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.LocalActivity
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,7 +56,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cat.company.wandervault.R
+import cat.company.wandervault.domain.model.Activity
 import cat.company.wandervault.domain.model.Destination
+import cat.company.wandervault.domain.model.hasTime
 import cat.company.wandervault.ui.theme.WanderVaultTheme
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
@@ -88,6 +94,7 @@ internal fun CalendarTabContent(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     CalendarContent(
         destinations = uiState.destinations,
+        activities = uiState.activities,
         isLoading = uiState.isLoading,
         innerPadding = innerPadding,
         onDestinationClick = onDestinationClick,
@@ -154,21 +161,13 @@ internal fun CalendarContent(
     destinations: List<Destination>,
     isLoading: Boolean,
     innerPadding: PaddingValues,
-    onDestinationClick: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
+    activities: List<Activity> = emptyList(),
+    onDestinationClick: (Int) -> Unit = {},
 ) {
-    // The earliest date across all destinations, used to jump to the right month on first load.
-    val eventMonth: YearMonth? = remember(destinations) {
-        destinations
-            .flatMap {
-                listOfNotNull(
-                    it.arrivalDateTime?.toLocalDate(),
-                    it.departureDateTime?.toLocalDate(),
-                )
-            }
-            .minOrNull()
-            ?.let { YearMonth.from(it) }
-    }
+    val events = remember(destinations, activities) { calendarEvents(destinations, activities) }
+    // The month of the first event, used to jump to the right month on first load.
+    val eventMonth: YearMonth? = remember(events) { events.firstOrNull()?.let { YearMonth.from(it.dateTime) } }
 
     // Persist the displayed month as an ISO "YYYY-MM" string so it survives config changes.
     // hasJumpedToEventMonth ensures we jump to the trip's first event month only once,
@@ -218,10 +217,16 @@ internal fun CalendarContent(
         CalendarMonthGrid(
             yearMonth = displayedMonth,
             destinations = destinations,
+            events = events,
             weekStartDay = weekStartDay,
         )
         StayLegendSection(
             destinations = destinations,
+            displayedMonth = displayedMonth,
+            onDestinationClick = onDestinationClick,
+        )
+        EventListSection(
+            events = events,
             displayedMonth = displayedMonth,
             onDestinationClick = onDestinationClick,
         )
@@ -320,6 +325,7 @@ private data class StayRange(
 private fun CalendarMonthGrid(
     yearMonth: YearMonth,
     destinations: List<Destination>,
+    events: List<CalendarEvent>,
     weekStartDay: DayOfWeek,
 ) {
     val firstOfMonth = yearMonth.atDay(1)
@@ -360,6 +366,14 @@ private fun CalendarMonthGrid(
                 add(range.departure)
             }
         }
+    }
+
+    // Days marked with a dot: those with activities, and arrivals or departures that no stay circle
+    // marks yet, such as leaving the first stop.
+    val dotDates: Set<LocalDate> = remember(events, eventDates) {
+        events
+            .filter { it.kind == CalendarEvent.Kind.ACTIVITY || it.dateTime.toLocalDate() !in eventDates }
+            .mapTo(mutableSetOf()) { it.dateTime.toLocalDate() }
     }
 
     // Pre-compute a per-date lookup for the displayed month so each DayCell does an O(1) map
@@ -432,6 +446,7 @@ private fun CalendarMonthGrid(
                             day = day,
                             isToday = date == today,
                             isEventDay = date in eventDates,
+                            hasDot = date in dotDates,
                             stayColorScheme = stayRange?.colorScheme,
                             departingColorScheme = departingRange?.colorScheme,
                             isStayStart = stayRange != null && stayRange.arrival == date,
@@ -466,12 +481,16 @@ private fun CalendarMonthGrid(
  * When [isToday] is `true` a secondary-colour ring is drawn around the cell's central circle so
  * the current date is always immediately identifiable, regardless of whether it falls inside a
  * stay or not.
+ *
+ * When [hasDot] is `true` a small dot below the day number marks an activity or a trip event that
+ * no circle marks.
  */
 @Composable
 private fun DayCell(
     day: Int,
     isToday: Boolean,
     isEventDay: Boolean,
+    hasDot: Boolean,
     stayColorScheme: StayColorScheme?,
     departingColorScheme: StayColorScheme?,
     isStayStart: Boolean,
@@ -590,6 +609,98 @@ private fun DayCell(
             },
             textAlign = TextAlign.Center,
         )
+
+        if (hasDot) {
+            // Below the 32 dp band, so it is visible on any stay colour.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = 20.dp)
+                    .size(5.dp)
+                    .background(MaterialTheme.colorScheme.tertiary, CircleShape),
+            )
+        }
+    }
+}
+
+/**
+ * Lists the arrivals, departures and activities in the displayed month, each with its date and
+ * time. Omitted when there are none.
+ */
+@Composable
+private fun EventListSection(
+    events: List<CalendarEvent>,
+    displayedMonth: YearMonth,
+    onDestinationClick: (Int) -> Unit,
+) {
+    val eventsInMonth = remember(events, displayedMonth) {
+        events.filter { YearMonth.from(it.dateTime) == displayedMonth }
+    }
+    if (eventsInMonth.isEmpty()) return
+
+    val configuration = LocalConfiguration.current
+    val formatter = remember(configuration) {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withLocale(configuration.locales[0])
+    }
+    val dateFormatter = remember(configuration) {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(configuration.locales[0])
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.calendar_events_section_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        eventsInMonth.forEach { event ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.calendar_stay_open_details),
+                        onClick = { onDestinationClick(event.destinationId) },
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    imageVector = when (event.kind) {
+                        CalendarEvent.Kind.ARRIVAL -> Icons.AutoMirrored.Outlined.Login
+                        CalendarEvent.Kind.DEPARTURE -> Icons.AutoMirrored.Outlined.Logout
+                        CalendarEvent.Kind.ACTIVITY -> Icons.Outlined.LocalActivity
+                    },
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Column {
+                    Text(
+                        text = when (event.kind) {
+                            CalendarEvent.Kind.ARRIVAL ->
+                                stringResource(R.string.trip_detail_next_up_arrive, event.name)
+                            CalendarEvent.Kind.DEPARTURE ->
+                                stringResource(R.string.trip_detail_next_up_depart, event.name)
+                            CalendarEvent.Kind.ACTIVITY -> event.name
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = event.dateTime.format(if (event.dateTime.hasTime) formatter else dateFormatter),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }
 

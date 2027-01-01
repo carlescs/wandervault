@@ -9,6 +9,7 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -109,7 +110,9 @@ fun WanderVaultApp(
                     navController = navController,
                     modifier = Modifier
                         .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding),
+                        .consumeWindowInsets(innerPadding)
+                        // Keeps the focused field above the keyboard on every screen.
+                        .imePadding(),
                 )
             }
         }

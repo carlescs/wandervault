@@ -484,12 +484,17 @@ private fun HotelTabContent(
                 onValueChange = onAddressChange,
                 label = stringResource(R.string.hotel_address_label),
                 modifier = Modifier.fillMaxWidth(),
+                trailingAction = hotel.mapsQuery(destination.name)?.let { query -> { OpenInMapsButton(query) } },
             )
             EditableLabel(
                 value = hotel.reservationNumber,
                 onValueChange = onReservationNumberChange,
                 label = stringResource(R.string.hotel_reservation_number_label),
                 modifier = Modifier.fillMaxWidth(),
+                trailingAction = copyAction(
+                    label = stringResource(R.string.hotel_reservation_number_label),
+                    value = hotel.reservationNumber,
+                ),
             )
             hotel.sourceDocumentId?.let { sourceDocumentId ->
                 Spacer(modifier = Modifier.height(8.dp))
@@ -561,6 +566,20 @@ private fun ActivitiesTabContent(
         DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
     }
 
+    var pendingDeleteId by rememberSaveable { mutableStateOf<Int?>(null) }
+    uiState.activities.find { it.id == pendingDeleteId }?.let { activity ->
+        DestructiveConfirmationDialog(
+            title = stringResource(R.string.activities_delete_dialog_title),
+            message = stringResource(R.string.home_delete_trip_dialog_message, activity.title),
+            confirmLabel = stringResource(R.string.home_delete_trip_dialog_confirm),
+            onConfirm = {
+                pendingDeleteId = null
+                onDeleteActivity(activity)
+            },
+            onDismiss = { pendingDeleteId = null },
+        )
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = innerPadding,
@@ -589,7 +608,7 @@ private fun ActivitiesTabContent(
                 dateFormatter = dateFormatter,
                 timeFormatter = timeFormatter,
                 onEdit = { onEditActivity(activity) },
-                onDelete = { onDeleteActivity(activity) },
+                onDelete = { pendingDeleteId = activity.id },
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
@@ -688,6 +707,7 @@ private fun ActivityCard(
                 LabeledInfoRow(
                     label = stringResource(R.string.activity_confirmation_number_label),
                     value = activity.confirmationNumber,
+                    isCopyable = true,
                 )
             }
             if (activity.description.isNotBlank()) {
@@ -917,6 +937,7 @@ private fun TransportInfoSection(
             LabeledInfoRow(
                 label = stringResource(R.string.transport_confirmation_label),
                 value = confirmation,
+                isCopyable = true,
             )
         }
     }
@@ -926,27 +947,36 @@ private fun TransportInfoSection(
 private fun LabeledInfoRow(
     label: String,
     value: String,
-    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    isCopyable: Boolean = false,
 ) {
-    val paddedModifier = modifier.padding(vertical = 4.dp)
-    Column(
-        modifier = if (onClick != null) {
-            paddedModifier.clickable(role = Role.Button, onClick = onClick)
-        } else {
-            paddedModifier
-        },
+    Row(
+        modifier = modifier.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        Column(modifier = Modifier.weight(1f, fill = false)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        if (isCopyable && value.isNotBlank()) CopyValueButton(label = label, value = value)
     }
+}
+
+/**
+ * What to look up in a maps app to find the hotel: its address, or else its name and the stop it
+ * is in. `null` when neither is known.
+ */
+internal fun HotelEditState.mapsQuery(stopName: String): String? = when {
+    address.isNotBlank() -> address.trim()
+    name.isNotBlank() -> "${name.trim()}, $stopName"
+    else -> null
 }
 
 private val TransportType.labelRes: Int

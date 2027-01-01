@@ -1,16 +1,19 @@
 package cat.company.wandervault
 
+import cat.company.wandervault.domain.model.Activity
 import cat.company.wandervault.domain.model.Destination
 import cat.company.wandervault.domain.model.Transport
 import cat.company.wandervault.domain.model.TransportLeg
 import cat.company.wandervault.domain.model.TransportType
 import cat.company.wandervault.domain.model.Trip
+import cat.company.wandervault.domain.repository.ActivityRepository
 import cat.company.wandervault.domain.repository.AppPreferencesRepository
 import cat.company.wandervault.domain.repository.DestinationRepository
 import cat.company.wandervault.domain.repository.TransportRepository
 import cat.company.wandervault.domain.repository.TripRepository
 import cat.company.wandervault.domain.usecase.DeleteDestinationUseCase
 import cat.company.wandervault.domain.usecase.DeleteTransportUseCase
+import cat.company.wandervault.domain.usecase.GetActivitiesForTripUseCase
 import cat.company.wandervault.domain.usecase.GetDefaultZoneIdUseCase
 import cat.company.wandervault.domain.usecase.GetDestinationsForTripUseCase
 import cat.company.wandervault.domain.usecase.SaveDestinationUseCase
@@ -57,6 +60,7 @@ class ItineraryViewModelTest {
     private val c = Destination(3, 1, "C", 2, day(3), day(5), transportFrom(3))
     private val d = Destination(4, 1, "D", 3, arrivalDateTime = day(5))
 
+    private val museum = Activity(id = 1, destinationId = 2, title = "Museum")
     private val destinations = FakeDestinationRepository(listOf(a, b, c, d))
     private val transports = FakeTransportRepository()
 
@@ -74,7 +78,17 @@ class ItineraryViewModelTest {
         deleteDestination = DeleteDestinationUseCase(destinations),
         deleteTransport = DeleteTransportUseCase(transports),
         getDefaultZoneId = GetDefaultZoneIdUseCase(FakeTripRepository(tripZone), FakePreferences(null)),
+        getActivitiesForTrip = GetActivitiesForTripUseCase(
+            object : ActivityRepository by unused() {
+                override fun getActivitiesForTrip(tripId: Int): Flow<List<Activity>> = flowOf(listOf(museum))
+            },
+        ),
     )
+
+    @Test
+    fun `activities are exposed for the calendar`() {
+        assertEquals(listOf(museum), viewModel().uiState.value.activities)
+    }
 
     private fun order() = destinations.items.value.sortedBy { it.position }.map { it.name }
 

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Luggage
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -70,6 +71,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel(),
     onTripClick: (Int) -> Unit = {},
+    onSearchClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -105,6 +107,7 @@ fun HomeScreen(
         HomeScreenContent(
             uiState = uiState,
             onFilterChange = viewModel::onFilterChange,
+            onSearchClick = onSearchClick,
             onSettingsClick = onSettingsClick,
             onAddTripClick = viewModel::onAddTripClick,
             onDismissDialog = viewModel::onDismissAddTripDialog,
@@ -142,6 +145,7 @@ internal fun HomeScreenContent(
     uiState: HomeUiState,
     modifier: Modifier = Modifier,
     onFilterChange: (TripFilter) -> Unit = {},
+    onSearchClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onAddTripClick: () -> Unit = {},
     onDismissDialog: () -> Unit = {},
@@ -173,6 +177,7 @@ internal fun HomeScreenContent(
             item(key = "header") {
                 HomeHeader(
                     tripCount = uiState.trips.size.takeIf { it > 0 },
+                    onSearchClick = onSearchClick,
                     onSettingsClick = onSettingsClick,
                 )
             }
@@ -260,15 +265,21 @@ internal fun HomeScreenContent(
     }
 }
 
-/** Screen title with the number of trips shown and a button that opens Settings. */
+/** Screen title with the number of trips shown and buttons that open search and Settings. */
 @Composable
-private fun HomeHeader(tripCount: Int?, onSettingsClick: () -> Unit) {
+private fun HomeHeader(tripCount: Int?, onSearchClick: () -> Unit, onSettingsClick: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         ScreenHeader(
             title = stringResource(R.string.home_title),
             subtitle = tripCount?.let { pluralStringResource(R.plurals.home_trip_count, it, it) },
             modifier = Modifier.weight(1f),
         )
+        IconButton(onClick = onSearchClick) {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = stringResource(R.string.search_hint),
+            )
+        }
         IconButton(onClick = onSettingsClick) {
             Icon(
                 imageVector = Icons.Outlined.Settings,

@@ -1,13 +1,10 @@
 package cat.company.wandervault.ui.screens
 
-import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cat.company.wandervault.data.notification.TripNotificationWorker
 import cat.company.wandervault.domain.repository.AppPreferencesRepository
+import cat.company.wandervault.domain.repository.TripReminderScheduler
 import cat.company.wandervault.domain.usecase.GenerateTripDescriptionUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,10 +20,12 @@ import kotlinx.coroutines.launch
  * @param generateTripDescriptionUseCase Use-case used to check whether Gemini Nano is supported
  *   by this device (hardware check, independent of user preference). The check is performed
  *   asynchronously on init and populates [SettingsUiState.aiDeviceSupport].
+ * @param reminderScheduler Shows or stops trip reminders when they are turned on or off.
  */
 class SettingsViewModel(
     private val appPreferences: AppPreferencesRepository,
     private val generateTripDescriptionUseCase: GenerateTripDescriptionUseCase,
+    private val reminderScheduler: TripReminderScheduler,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -86,57 +85,24 @@ class SettingsViewModel(
     }
 
     /**
-     * Toggles trip approach notifications.  When [enabled] is `true` the periodic worker is
-     * scheduled; when `false` the worker and any visible notifications are cancelled.
+     * Turns trip reminders on or off.
      *
      * On Android 13+ the caller must obtain [android.Manifest.permission.POST_NOTIFICATIONS]
      * before calling this with [enabled] = `true`.
      */
-    fun onNotificationsEnabledChange(context: Context, enabled: Boolean) {
-        viewModelScope.launch {
-            appPreferences.setNotificationsEnabled(enabled)
-            if (enabled) {
-                TripNotificationWorker.schedule(context)
-            } else {
-                TripNotificationWorker.cancel(context)
-            }
-            _uiState.update { it.copy(notificationsEnabled = enabled) }
-        }
+    fun onNotificationsEnabledChange(enabled: Boolean) {
+        appPreferences.setNotificationsEnabled(enabled)
+        _uiState.update { it.copy(notificationsEnabled = enabled) }
+        viewModelScope.launch { reminderScheduler.refresh() }
     }
 
     /**
-     * Called when the system permission result is known for [android.Manifest.permission.POST_NOTIFICATIONS].
-     * Syncs the stored preference with the actual runtime permission state.
-     */
-    fun onNotificationPermissionResult(context: Context, granted: Boolean) {
-        viewModelScope.launch {
-            appPreferences.setNotificationsEnabled(granted)
-            if (granted) {
-                TripNotificationWorker.schedule(context)
-            } else {
-                TripNotificationWorker.cancel(context)
-            }
-            _uiState.update { it.copy(notificationsEnabled = granted) }
-        }
-    }
-
-    /**
-     * Refreshes the UI state to reflect the current runtime notification permission.
+     * Turns reminders off in the settings when the system doesn't let the app post notifications.
      * Call this when the screen is shown so the toggle stays in sync if the user changes the
      * permission from the system settings.
      */
-    fun refreshNotificationPermission(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            viewModelScope.launch {
-                val granted = context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
-                    PackageManager.PERMISSION_GRANTED
-                if (!granted && _uiState.value.notificationsEnabled) {
-                    appPreferences.setNotificationsEnabled(false)
-                    TripNotificationWorker.cancel(context)
-                    _uiState.update { it.copy(notificationsEnabled = false) }
-                }
-            }
-        }
+    fun onNotificationPermissionChecked(granted: Boolean) {
+        if (!granted && _uiState.value.notificationsEnabled) onNotificationsEnabledChange(false)
     }
 
     companion object {
